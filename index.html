@@ -38,12 +38,12 @@ button:hover{background:#303c4b}
 <main>
 <section class="panel">
 <div class="panel-heading"><h2>5 × 11 Board</h2><span class="hint">Drag pieces on, off, or around the board</span></div>
-<div class="board-wrap"><div id="board" aria-label="Empty 5 by 11 Kanoodle board"></div></div>
 <div class="hover-tools" aria-label="Piece transformation zones">
 <div class="hover-zone" data-transform="rotate"><strong>↻ Rotate</strong><span>Hover to rotate 90° every 0.5 seconds</span></div>
 <div class="hover-zone" data-transform="horizontal"><strong>⇋ Flip horizontally</strong><span>Hover to flip every 0.5 seconds</span></div>
 <div class="hover-zone" data-transform="vertical"><strong>↕ Flip vertically</strong><span>Hover to flip every 0.5 seconds</span></div>
 </div>
+<div class="board-wrap"><div id="board" aria-label="Empty 5 by 11 Kanoodle board"></div></div>
 <div id="status" aria-live="polite">Drag a piece, then hover over a transformation zone.</div>
 <div class="actions"><button id="reset">Reset board</button></div>
 </section>
@@ -83,10 +83,10 @@ function transformDragged(kind){if(!drag)return;const id=drag.id,oldCells=shape(
 function startZone(zone){if(!drag)return;stopZone();zone.classList.add("active");const kind=zone.dataset.transform;transformDragged(kind);hoverTimer=setInterval(()=>transformDragged(kind),500)}
 function stopZone(){if(hoverTimer){clearInterval(hoverTimer);hoverTimer=null}document.querySelectorAll(".hover-zone").forEach(z=>z.classList.remove("active"))}
 document.querySelectorAll(".hover-zone").forEach(zone=>{zone.addEventListener("mouseenter",()=>startZone(zone));zone.addEventListener("mouseleave",stopZone)});
-function startDrag(e){if(e.button!==0||drag)return;const el=e.currentTarget,id=el.dataset.id,bead=e.target.closest(".bead");if(!bead)return;const cells=shape(id),index=[...el.children].indexOf(bead),picked=cells[index]||[0,0],br=bead.getBoundingClientRect(),previous=placements[id]?{...placements[id]}:null;drag={id,offset:picked,grabX:e.clientX-br.left,grabY:e.clientY-br.top,lastEvent:e,previous,source:el};if(previous){delete placements[id];drawBoard()}else el.style.visibility="hidden";makeGhost(id);positionGhost(e);window.addEventListener("pointermove",moveDrag);window.addEventListener("pointerup",endDrag,{once:true});window.addEventListener("pointercancel",cancelDrag,{once:true});e.preventDefault()}
+function startDrag(e){if(e.button!==0||drag)return;const el=e.currentTarget,id=el.dataset.id,bead=e.target.closest(".bead");if(!bead)return;const cells=shape(id),index=[...el.children].indexOf(bead),picked=cells[index]||[0,0],br=bead.getBoundingClientRect(),previous=placements[id]?{...placements[id]}:null;drag={id,offset:picked,grabX:e.clientX-br.left,grabY:e.clientY-br.top,grabRatioX:(e.clientX-br.left)/br.width,grabRatioY:(e.clientY-br.top)/br.height,lastEvent:e,previous,source:el};if(previous){delete placements[id];drawBoard()}else el.style.visibility="hidden";makeGhost(id);positionGhost(e);window.addEventListener("pointermove",moveDrag);window.addEventListener("pointerup",endDrag,{once:true});window.addEventListener("pointercancel",cancelDrag,{once:true});e.preventDefault()}
 function makeGhost(id){const cells=shape(id),d=dims(cells);ghost.innerHTML="";ghost.style.gridTemplateColumns="repeat("+d.w+",var(--cell))";ghost.style.gridTemplateRows="repeat("+d.h+",var(--cell))";cells.forEach(([x,y])=>{const b=makeBead(id);b.style.gridColumn=x+1;b.style.gridRow=y+1;ghost.append(b)});ghost.style.display="grid"}
 function boardMetrics(){const slots=[...board.querySelectorAll(".slot")];if(!slots.length)return null;const a=slots[0].getBoundingClientRect(),b=slots[1].getBoundingClientRect();return {left:a.left,top:a.top,cell:a.width,step:b.left-a.left}}
-function positionGhost(e){if(!drag||!e)return;const m=boardMetrics(),cell=m?.cell||30,step=m?.step||cell+4;ghost.style.left=(e.clientX-drag.grabX-drag.offset[0]*step)+"px";ghost.style.top=(e.clientY-drag.grabY-drag.offset[1]*step)+"px"}
+function positionGhost(e){if(!drag||!e)return;const m=boardMetrics(),cell=m?.cell||30,step=m?.step||cell+4;drag.grabX=drag.grabRatioX*cell;drag.grabY=drag.grabRatioY*cell;ghost.style.left=(e.clientX-drag.grabX-drag.offset[0]*step)+"px";ghost.style.top=(e.clientY-drag.grabY-drag.offset[1]*step)+"px"}
 function moveDrag(e){if(!drag)return;drag.lastEvent=e;positionGhost(e)}
 function finishDrag(){stopZone();window.removeEventListener("pointermove",moveDrag);window.removeEventListener("pointercancel",cancelDrag);ghost.style.display="none"}
 function cancelDrag(){if(!drag)return;const a=drag;finishDrag();drag=null;if(a.previous)placements[a.id]=a.previous;buildTray();drawBoard();status.textContent="Drag cancelled."}
