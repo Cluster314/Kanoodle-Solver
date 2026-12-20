@@ -8,7 +8,7 @@
 :root{color-scheme:dark;--bg:#101318;--panel:#191f28;--line:#303947;--text:#f3f5f7;--muted:#9ba7b5;--cell:clamp(24px,4.4vw,44px);--board-pad:9px;--board-gap:4px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#263344 0,transparent 55%),var(--bg);color:var(--text)}
-header{padding:28px 20px 18px;text-align:center}h1{margin:0;font-size:clamp(28px,5vw,42px);letter-spacing:-1.5px}header p{margin:8px 0 0;color:var(--muted)}
+header{padding:24px 20px 12px;text-align:center}h1{margin:0;font-size:clamp(28px,5vw,42px);letter-spacing:-1.5px}header p{margin:8px 0 0;color:var(--muted)}
 main{width:min(1100px,100%);margin:auto;padding:12px 18px 48px;display:grid;gap:22px}
 .panel{background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 14px 40px #0003}
 .panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}h2{font-size:17px;margin:0}.hint{font-size:13px;color:var(--muted)}
@@ -27,7 +27,7 @@ main{width:min(1100px,100%);margin:auto;padding:12px 18px 48px;display:grid;gap:
 .piece[hidden]{display:none}
 #drag-ghost{position:fixed;z-index:9999;pointer-events:none;display:none;gap:var(--board-gap);opacity:.98;filter:drop-shadow(0 8px 12px #0008);padding:0;margin:0}
 #status{min-height:20px;text-align:center;color:var(--muted);font-size:13px;margin-top:12px}
-.hover-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0 10px}.hover-zone{min-height:76px;border:1px dashed #536174;border-radius:12px;background:#202936;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:10px;transition:background .15s,border-color .15s}.hover-zone strong{font-size:14px}.hover-zone span{font-size:11px;color:var(--muted)}.hover-zone.active{background:#31445b;border:1px solid #8bbcff;box-shadow:0 0 0 2px #8bbcff22}.actions{display:flex;justify-content:center;gap:10px;margin-top:14px}
+.hover-tools{width:min(850px,calc(100% - 28px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:18px auto 8px}.hover-zone{min-height:76px;border:1px dashed #536174;border-radius:12px;background:#202936;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:10px;transition:background .15s,border-color .15s}.hover-zone strong{font-size:14px}.hover-zone span{font-size:11px;color:var(--muted)}.hover-zone.active{background:#31445b;border:1px solid #8bbcff;box-shadow:0 0 0 2px #8bbcff22}.actions{display:flex;justify-content:center;gap:10px;margin-top:14px}
 button{border:1px solid var(--line);background:#252e3a;color:var(--text);padding:9px 15px;border-radius:9px;font:inherit;font-size:13px;cursor:pointer}
 button:hover{background:#303c4b}
 @media(max-width:520px){.hover-tools{grid-template-columns:1fr}.hover-zone{min-height:62px}:root{--cell:clamp(22px,6.1vw,34px);--board-pad:6px;--board-gap:3px}main{padding:8px 10px 32px}.panel{padding:14px}.hint{max-width:180px;text-align:right}#board{gap:3px;padding:6px}}
@@ -35,14 +35,14 @@ button:hover{background:#303c4b}
 </head>
 <body>
 <header><h1>Kanoodle-Solver</h1><p>Build a board by dragging the original 12 pieces into place.</p></header>
-<main>
-<section class="panel">
-<div class="panel-heading"><h2>5 × 11 Board</h2><span class="hint">Drag pieces on, off, or around the board</span></div>
 <div class="hover-tools" aria-label="Piece transformation zones">
 <div class="hover-zone" data-transform="rotate"><strong>↻ Rotate</strong><span>Hover to rotate 90° every 0.5 seconds</span></div>
 <div class="hover-zone" data-transform="horizontal"><strong>⇋ Flip horizontally</strong><span>Hover to flip every 0.5 seconds</span></div>
 <div class="hover-zone" data-transform="vertical"><strong>↕ Flip vertically</strong><span>Hover to flip every 0.5 seconds</span></div>
 </div>
+<main>
+<section class="panel">
+<div class="panel-heading"><h2>5 × 11 Board</h2><span class="hint">Drag pieces on, off, or around the board</span></div>
 <div class="board-wrap"><div id="board" aria-label="Empty 5 by 11 Kanoodle board"></div></div>
 <div id="status" aria-live="polite">Drag a piece, then hover over a transformation zone.</div>
 <div class="actions"><button id="reset">Reset board</button></div>
@@ -70,23 +70,24 @@ A:{name:"Silver",color:"#9ca3af",cells:[[1,0],[0,1],[1,1],[2,1],[1,2]]}
 };
 const board=document.querySelector("#board"),tray=document.querySelector("#tray"),status=document.querySelector("#status"),ghost=document.querySelector("#drag-ghost");
 const placedLayer=document.createElement("div");placedLayer.id="placed-layer";board.append(placedLayer);
-const rotations={},flipX={},flipY={},placements={};let drag=null,hoverTimer=null;
-Object.keys(pieces).forEach(id=>{rotations[id]=0;flipX[id]=false;flipY[id]=false});
-function shape(id){let cells=pieces[id].cells.map(([x,y])=>[flipX[id]?-x:x,flipY[id]?-y:y]);for(let i=0;i<rotations[id];i++)cells=cells.map(([x,y])=>[-y,x]);const minX=Math.min(...cells.map(c=>c[0])),minY=Math.min(...cells.map(c=>c[1]));return cells.map(([x,y])=>[x-minX,y-minY])}
+const orientations={},placements={};let drag=null,hoverTimer=null;
+Object.keys(pieces).forEach(id=>{orientations[id]=normalize(pieces[id].cells)});
+function normalize(cells){const minX=Math.min(...cells.map(c=>c[0])),minY=Math.min(...cells.map(c=>c[1]));return cells.map(([x,y])=>[x-minX,y-minY])}
+function shape(id){return orientations[id].map(([x,y])=>[x,y])}
 function dims(cells){return {w:Math.max(...cells.map(c=>c[0]))+1,h:Math.max(...cells.map(c=>c[1]))+1}}
 function makeBead(id){const b=document.createElement("div");b.className="bead";b.style.background=pieces[id].color;return b}
 function buildTray(){tray.innerHTML="";Object.keys(pieces).forEach(id=>{const card=document.createElement("div");card.className="piece-card";const name=document.createElement("div");name.className="piece-name";name.textContent=id+" · "+pieces[id].name;const el=document.createElement("div");el.className="piece";el.dataset.id=id;renderShape(el,id);el.hidden=!!placements[id];el.addEventListener("pointerdown",startDrag);card.append(name,el);tray.append(card)})}
 function renderShape(el,id){const cells=shape(id),d=dims(cells);el.innerHTML="";el.style.gridTemplateColumns="repeat("+d.w+",var(--cell))";el.style.gridTemplateRows="repeat("+d.h+",var(--cell))";cells.forEach(([x,y])=>{const b=makeBead(id);b.style.gridColumn=x+1;b.style.gridRow=y+1;el.append(b)})}
 function drawBoard(){board.querySelectorAll(".slot").forEach(e=>e.remove());for(let i=0;i<55;i++){const s=document.createElement("div");s.className="slot";board.insertBefore(s,placedLayer)}placedLayer.innerHTML="";Object.keys(placements).forEach(id=>{const p=placements[id],cells=shape(id),d=dims(cells),el=document.createElement("div");el.className="placed-piece";el.dataset.id=id;el.style.left="calc("+p.c+" * (var(--cell) + var(--board-gap)))";el.style.top="calc("+p.r+" * (var(--cell) + var(--board-gap)))";el.style.width="calc("+d.w+" * var(--cell) + "+(d.w-1)+" * var(--board-gap))";el.style.height="calc("+d.h+" * var(--cell) + "+(d.h-1)+" * var(--board-gap))";el.style.display="grid";el.style.gridTemplateColumns="repeat("+d.w+",var(--cell))";el.style.gridTemplateRows="repeat("+d.h+",var(--cell))";el.style.gap="var(--board-gap)";cells.forEach(([x,y])=>{const b=makeBead(id);b.style.gridColumn=x+1;b.style.gridRow=y+1;el.append(b)});el.addEventListener("pointerdown",startDrag);placedLayer.append(el)})}
 function signature(cells){return cells.map(([x,y])=>x+","+y).sort().join(";")}
-function transformDragged(kind){if(!drag)return;const id=drag.id,oldCells=shape(id),oldOffset=[...drag.offset],oldRot=rotations[id],oldX=flipX[id],oldY=flipY[id];let mapped=[...oldOffset];if(kind==="rotate"){mapped=[-oldOffset[1],oldOffset[0]];rotations[id]=(rotations[id]+1)%4}else if(kind==="horizontal"){mapped=[-oldOffset[0],oldOffset[1]];flipX[id]=!flipX[id]}else{mapped=[oldOffset[0],-oldOffset[1]];flipY[id]=!flipY[id]}const cells=shape(id),minX=Math.min(...cells.map(p=>p[0])),minY=Math.min(...cells.map(p=>p[1])),nextOffset=[mapped[0]-minX,mapped[1]-minY];if(signature(oldCells)===signature(cells)){rotations[id]=oldRot;flipX[id]=oldX;flipY[id]=oldY;return}drag.offset=nextOffset;makeGhost(id);positionGhost(drag.lastEvent);buildTray();drawBoard()}
+function transformDragged(kind){if(!drag)return;const id=drag.id,oldCells=shape(id),oldOffset=[...drag.offset];let transformed;if(kind==="rotate")transformed=oldCells.map(([x,y])=>[-y,x]);else if(kind==="horizontal")transformed=oldCells.map(([x,y])=>[-x,y]);else transformed=oldCells.map(([x,y])=>[x,-y]);const nextCells=normalize(transformed);if(signature(oldCells)===signature(nextCells))return;const selected=kind==="rotate"?[-oldOffset[1],oldOffset[0]]:kind==="horizontal"?[-oldOffset[0],oldOffset[1]]:[oldOffset[0],-oldOffset[1]],minX=Math.min(...transformed.map(p=>p[0])),minY=Math.min(...transformed.map(p=>p[1]));drag.offset=[selected[0]-minX,selected[1]-minY];orientations[id]=nextCells;makeGhost(id);positionGhost(drag.lastEvent);buildTray();drawBoard()}
 function startZone(zone){if(!drag)return;stopZone();zone.classList.add("active");const kind=zone.dataset.transform;transformDragged(kind);hoverTimer=setInterval(()=>transformDragged(kind),500)}
 function stopZone(){if(hoverTimer){clearInterval(hoverTimer);hoverTimer=null}document.querySelectorAll(".hover-zone").forEach(z=>z.classList.remove("active"))}
 document.querySelectorAll(".hover-zone").forEach(zone=>{zone.addEventListener("mouseenter",()=>startZone(zone));zone.addEventListener("mouseleave",stopZone)});
-function startDrag(e){if(e.button!==0||drag)return;const el=e.currentTarget,id=el.dataset.id,bead=e.target.closest(".bead");if(!bead)return;const cells=shape(id),index=[...el.children].indexOf(bead),picked=cells[index]||[0,0],br=bead.getBoundingClientRect(),previous=placements[id]?{...placements[id]}:null;drag={id,offset:picked,grabX:e.clientX-br.left,grabY:e.clientY-br.top,grabRatioX:(e.clientX-br.left)/br.width,grabRatioY:(e.clientY-br.top)/br.height,lastEvent:e,previous,source:el};if(previous){delete placements[id];drawBoard()}else el.style.visibility="hidden";makeGhost(id);positionGhost(e);window.addEventListener("pointermove",moveDrag);window.addEventListener("pointerup",endDrag,{once:true});window.addEventListener("pointercancel",cancelDrag,{once:true});e.preventDefault()}
+function startDrag(e){if(e.button!==0||drag)return;const el=e.currentTarget,id=el.dataset.id,bead=e.target.closest(".bead");if(!bead)return;const cells=shape(id),index=[...el.children].indexOf(bead),picked=cells[index]||[0,0],br=bead.getBoundingClientRect(),previous=placements[id]?{...placements[id]}:null;drag={id,offset:picked,grabRatioX:(e.clientX-br.left)/br.width,grabRatioY:(e.clientY-br.top)/br.height,lastEvent:e,previous,source:el};if(previous){delete placements[id];drawBoard()}else el.style.visibility="hidden";makeGhost(id);positionGhost(e);window.addEventListener("pointermove",moveDrag);window.addEventListener("pointerup",endDrag,{once:true});window.addEventListener("pointercancel",cancelDrag,{once:true});e.preventDefault()}
 function makeGhost(id){const cells=shape(id),d=dims(cells);ghost.innerHTML="";ghost.style.gridTemplateColumns="repeat("+d.w+",var(--cell))";ghost.style.gridTemplateRows="repeat("+d.h+",var(--cell))";cells.forEach(([x,y])=>{const b=makeBead(id);b.style.gridColumn=x+1;b.style.gridRow=y+1;ghost.append(b)});ghost.style.display="grid"}
 function boardMetrics(){const slots=[...board.querySelectorAll(".slot")];if(!slots.length)return null;const a=slots[0].getBoundingClientRect(),b=slots[1].getBoundingClientRect();return {left:a.left,top:a.top,cell:a.width,step:b.left-a.left}}
-function positionGhost(e){if(!drag||!e)return;const m=boardMetrics(),cell=m?.cell||30,step=m?.step||cell+4;drag.grabX=drag.grabRatioX*cell;drag.grabY=drag.grabRatioY*cell;ghost.style.left=(e.clientX-drag.grabX-drag.offset[0]*step)+"px";ghost.style.top=(e.clientY-drag.grabY-drag.offset[1]*step)+"px"}
+function positionGhost(e){if(!drag||!e)return;const bead=ghost.querySelector(".bead"),cell=bead?.getBoundingClientRect().width||30,m=boardMetrics(),step=m?.step||cell+4,grabX=drag.grabRatioX*cell,grabY=drag.grabRatioY*cell;ghost.style.left=(e.clientX-grabX-drag.offset[0]*step)+"px";ghost.style.top=(e.clientY-grabY-drag.offset[1]*step)+"px"}
 function moveDrag(e){if(!drag)return;drag.lastEvent=e;positionGhost(e)}
 function finishDrag(){stopZone();window.removeEventListener("pointermove",moveDrag);window.removeEventListener("pointercancel",cancelDrag);ghost.style.display="none"}
 function cancelDrag(){if(!drag)return;const a=drag;finishDrag();drag=null;if(a.previous)placements[a.id]=a.previous;buildTray();drawBoard();status.textContent="Drag cancelled."}
