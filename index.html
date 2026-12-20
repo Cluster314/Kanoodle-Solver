@@ -119,7 +119,7 @@ accountForm.addEventListener("submit",async event=>{
   try{
     const result=await api(accountMode==="login"?"login":"register",{username,password});
     localStorage.setItem("kanoodleSession",result.token);localStorage.setItem("kanoodleUsername",result.username);
-    currentUsername=result.username;updateAccountButton();passwordInput.value="";showMessage(accountMode==="login"?"Logged in!":"Account created! You're logged in.",true);
+    currentUsername=result.username;updateAccountButton();passwordInput.value="";showMessage(accountMode==="login"?"Logged in!":"Account created! You're logged in.",true);window.dispatchEvent(new Event("kanoodle-account-ready"));
     setTimeout(()=>modal.hidden=true,650);
   }catch(error){showMessage(error.message);}
   finally{submitButton.disabled=false;}
@@ -168,7 +168,20 @@ function positionGhost(e){if(!drag||!e)return;const bead=ghost.querySelector(".b
 function moveDrag(e){if(!drag)return;drag.lastEvent=e;positionGhost(e)}
 function finishDrag(){stopZone();window.removeEventListener("pointermove",moveDrag);window.removeEventListener("pointercancel",cancelDrag);ghost.style.display="none"}
 function cancelDrag(){if(!drag)return;const a=drag;finishDrag();drag=null;if(a.previous)placements[a.id]=a.previous;buildTray();drawBoard();status.textContent="Drag cancelled."}
-function endDrag(e){if(!drag)return;const a=drag,m=boardMetrics();finishDrag();drag=null;if(!m){if(a.previous)placements[a.id]=a.previous;buildTray();drawBoard();return}const grabX=a.grabRatioX*m.cell,grabY=a.grabRatioY*m.cell,topLeftX=e.clientX-grabX-a.offset[0]*m.step,topLeftY=e.clientY-grabY-a.offset[1]*m.step,col=Math.round((topLeftX-m.left)/m.step),row=Math.round((topLeftY-m.top)/m.step),d=dims(shape(a.id)),cells=shape(a.id).map(([x,y])=>[row+y,col+x]),rect=board.getBoundingClientRect(),inside=e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom;if(!inside){delete placements[a.id];buildTray();drawBoard();status.textContent=pieces[a.id].name+" returned to the tray.";return}const valid=row>=0&&col>=0&&row+d.h<=5&&col+d.w<=11,blocked=cells.some(([r,c])=>Object.entries(placements).some(([id,p])=>id!==a.id&&shape(id).some(([px,py])=>p.r+py===r&&p.c+px===c)));if(!valid||blocked){if(a.previous)placements[a.id]=a.previous;buildTray();drawBoard();status.textContent="That spot is out of bounds or occupied. The piece was returned.";return}placements[a.id]={r:row,c:col};buildTray();drawBoard();status.textContent=pieces[a.id].name+" placed."}
+async function checkCompletedGrid(){
+  const layout=Array(55).fill(".");
+  for(const [id,placement] of Object.entries(placements)) for(const [x,y] of shape(id)){const index=(placement.r+y)*11+placement.c+x;if(index>=0&&index<55)layout[index]=id;}
+  if(layout.some(cell=>cell==="."))return;
+  if(!window.kanoodleCloud){status.textContent="Grid complete. The shared checker is still loading.";return;}
+  try{
+    const result=await window.kanoodleCloud.submitCompletedGrid(layout.join(""));
+    if(result.accepted)status.textContent="Grid completed! This is a new grid. It has been saved for everyone.";
+    else if(result.type==="already-completed")status.textContent="You already completed this grid.";
+    else status.textContent="You already made a flipped version of this grid.";
+  }catch(error){status.textContent=error.message==="Log in before submitting a completed grid."?"Grid complete! Log in to check and save it globally.":error.message;}
+}
+window.addEventListener("kanoodle-account-ready",()=>{if(Object.keys(placements).length===12)checkCompletedGrid();});
+function endDrag(e){if(!drag)return;const a=drag,m=boardMetrics();finishDrag();drag=null;if(!m){if(a.previous)placements[a.id]=a.previous;buildTray();drawBoard();return}const grabX=a.grabRatioX*m.cell,grabY=a.grabRatioY*m.cell,topLeftX=e.clientX-grabX-a.offset[0]*m.step,topLeftY=e.clientY-grabY-a.offset[1]*m.step,col=Math.round((topLeftX-m.left)/m.step),row=Math.round((topLeftY-m.top)/m.step),d=dims(shape(a.id)),cells=shape(a.id).map(([x,y])=>[row+y,col+x]),rect=board.getBoundingClientRect(),inside=e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom;if(!inside){delete placements[a.id];buildTray();drawBoard();status.textContent=pieces[a.id].name+" returned to the tray.";return}const valid=row>=0&&col>=0&&row+d.h<=5&&col+d.w<=11,blocked=cells.some(([r,c])=>Object.entries(placements).some(([id,p])=>id!==a.id&&shape(id).some(([px,py])=>p.r+py===r&&p.c+px===c)));if(!valid||blocked){if(a.previous)placements[a.id]=a.previous;buildTray();drawBoard();status.textContent="That spot is out of bounds or occupied. The piece was returned.";return}placements[a.id]={r:row,c:col};buildTray();drawBoard();status.textContent=pieces[a.id].name+" placed."if(Object.keys(placements).length===12)checkCompletedGrid();}
 document.querySelector("#reset").addEventListener("click",()=>{Object.keys(placements).forEach(id=>delete placements[id]);buildTray();drawBoard();status.textContent="Board cleared. All 12 pieces are back in the tray."});
 buildTray();drawBoard();
 </script>
