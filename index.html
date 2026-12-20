@@ -42,13 +42,13 @@ button:hover{background:#303c4b}
   <section class="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-title">
     <button id="account-close" class="modal-close" type="button" aria-label="Close">×</button>
     <h2 id="account-title">Kanoodle account</h2>
-    <p class="account-note">Use a username and password. No email address is needed.</p>
+    <p class="account-note">Sign in with your email and password. Your email is private and is never shown to other players.</p>
     <div class="account-tabs"><button id="login-tab" class="selected" type="button">Log in</button><button id="signup-tab" type="button">Create account</button></div>
     <form id="account-form">
-      <label for="account-username">Username</label>
-      <input id="account-username" autocomplete="username" minlength="3" maxlength="20" required placeholder="3–20 letters, numbers or underscores">
+      <label for="account-email">Email address</label>
+      <input id="account-email" type="email" autocomplete="email" required placeholder="you@example.com">
       <label for="account-password">Password</label>
-      <input id="account-password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters">
+      <input id="account-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="At least 8 characters">
       <button id="account-submit" class="primary" type="submit">Log in</button>
     </form>
     <p id="account-message" role="status" aria-live="polite"></p>
@@ -73,61 +73,170 @@ button:hover{background:#303c4b}
 </main>
 <div id="drag-ghost"></div>
 <script type="module">
-const API_URL = "PASTE_YOUR_CLOUDFLARE_WORKER_URL_HERE";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFirestore, doc, runTransaction, serverTimestamp, collection, getDocs, query, limit } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDXOF9q4MLVGAIkO0CwM4LqwMjgrC6QGY",
+  authDomain: "kanoodle-solver.firebaseapp.com",
+  projectId: "kanoodle-solver",
+  storageBucket: "kanoodle-solver.firebasestorage.app",
+  messagingSenderId: "583347667058",
+  appId: "1:583347667058:web:3d8597d4723f6f2b1ec2eb"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 const modal = document.querySelector("#account-modal");
 const accountButton = document.querySelector("#account-button");
 const accountForm = document.querySelector("#account-form");
-const usernameInput = document.querySelector("#account-username");
+const emailInput = document.querySelector("#account-email");
 const passwordInput = document.querySelector("#account-password");
 const accountMessage = document.querySelector("#account-message");
 const submitButton = document.querySelector("#account-submit");
 let accountMode = "login";
-let currentUsername = localStorage.getItem("kanoodleUsername") || "";
-function getToken(){return localStorage.getItem("kanoodleSession")||"";}
-async function api(path,data){
-  if(API_URL.includes("PASTE_YOUR_CLOUDFLARE")) throw new Error("The secure account server still needs to be connected.");
-  const response=await fetch(API_URL.replace(/\/$/,"")+"/"+path,{method:"POST",headers:{"content-type":"application/json",...(getToken()?{authorization:"Bearer "+getToken()}:{})},body:JSON.stringify(data)});
-  const result=await response.json().catch(()=>({}));
-  if(!response.ok) throw new Error(result.error||"Something went wrong.");
-  return result;
+let currentUser = null;
+
+function showMessage(message, success=false) {
+  accountMessage.textContent = message;
+  accountMessage.classList.toggle("success", success);
 }
-function showMessage(message,success=false){accountMessage.textContent=message;accountMessage.classList.toggle("success",success);}
-function normalizeUsername(value){return value.trim().toLowerCase();}
-function updateAccountButton(){accountButton.textContent=currentUsername?currentUsername+" · Log out":"Log in";accountButton.title=currentUsername?"Logged in as "+currentUsername+". Click to log out.":"Log in or create an account";}
-function openAccount(mode="login"){
-  accountMode=mode;
-  document.querySelector("#login-tab").classList.toggle("selected",mode==="login");
-  document.querySelector("#signup-tab").classList.toggle("selected",mode==="signup");
-  submitButton.textContent=mode==="login"?"Log in":"Create account";
-  passwordInput.autocomplete=mode==="login"?"current-password":"new-password";
-  showMessage("");modal.hidden=false;usernameInput.focus();
+function updateAccountButton() {
+  accountButton.textContent = currentUser ? "Log out" : "Log in";
+  accountButton.title = currentUser ? "Log out of your account." : "Log in or create an account";
 }
-accountButton.addEventListener("click",()=>{
-  if(currentUsername){localStorage.removeItem("kanoodleSession");localStorage.removeItem("kanoodleUsername");currentUsername="";updateAccountButton();showMessage("Logged out.",true);}
-  else openAccount("login");
+function openAccount(mode="login") {
+  accountMode = mode;
+  document.querySelector("#login-tab").classList.toggle("selected", mode==="login");
+  document.querySelector("#signup-tab").classList.toggle("selected", mode==="signup");
+  submitButton.textContent = mode==="login" ? "Log in" : "Create account";
+  passwordInput.autocomplete = mode==="login" ? "current-password" : "new-password";
+  showMessage("");
+  modal.hidden = false;
+  emailInput.focus();
+}
+function friendlyError(error) {
+  const messages = {
+    "auth/email-already-in-use": "An account with this email already exists. Try logging in.",
+    "auth/invalid-email": "Enter a valid email address.",
+    "auth/invalid-credential": "Incorrect email or password.",
+    "auth/user-not-found": "No account was found with that email.",
+    "auth/wrong-password": "Incorrect email or password.",
+    "auth/weak-password": "Choose a stronger password (at least 8 characters).",
+    "auth/too-many-requests": "Too many attempts. Please wait a little and try again.",
+    "auth/network-request-failed": "Network error. Check your internet connection.",
+    "auth/operation-not-allowed": "Email/password sign-in is not enabled in Firebase yet."
+  };
+  return messages[error.code] || error.message || "Something went wrong.";
+}
+
+accountButton.addEventListener("click", async () => {
+  if (currentUser) {
+    try {
+      await signOut(auth);
+      showMessage("Logged out.", true);
+    } catch (error) {
+      status.textContent = friendlyError(error);
+    }
+  } else {
+    openAccount("login");
+  }
 });
-document.querySelector("#account-close").addEventListener("click",()=>modal.hidden=true);
-modal.addEventListener("click",event=>{if(event.target===modal)modal.hidden=true;});
-document.querySelector("#login-tab").addEventListener("click",()=>openAccount("login"));
-document.querySelector("#signup-tab").addEventListener("click",()=>openAccount("signup"));
-accountForm.addEventListener("submit",async event=>{
+document.querySelector("#account-close").addEventListener("click", () => modal.hidden=true);
+modal.addEventListener("click", event => { if(event.target===modal) modal.hidden=true; });
+document.querySelector("#login-tab").addEventListener("click", () => openAccount("login"));
+document.querySelector("#signup-tab").addEventListener("click", () => openAccount("signup"));
+
+accountForm.addEventListener("submit", async event => {
   event.preventDefault();
-  const username=normalizeUsername(usernameInput.value),password=passwordInput.value;
-  if(!/^[a-z0-9_]{3,20}$/.test(username)){showMessage("Use 3–20 characters: letters, numbers or underscores.");return;}
-  if(password.length<8){showMessage("Your password must be at least 8 characters.");return;}
-  submitButton.disabled=true;showMessage(accountMode==="login"?"Logging in…":"Creating account…");
-  try{
-    const result=await api(accountMode==="login"?"login":"register",{username,password});
-    localStorage.setItem("kanoodleSession",result.token);localStorage.setItem("kanoodleUsername",result.username);
-    currentUsername=result.username;updateAccountButton();passwordInput.value="";showMessage(accountMode==="login"?"Logged in!":"Account created! You're logged in.",true);window.dispatchEvent(new Event("kanoodle-account-ready"));
-    setTimeout(()=>modal.hidden=true,650);
-  }catch(error){showMessage(error.message);}
-  finally{submitButton.disabled=false;}
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+  if (password.length < 8) {
+    showMessage("Your password must be at least 8 characters.");
+    return;
+  }
+  submitButton.disabled = true;
+  showMessage(accountMode==="login" ? "Logging in…" : "Creating account…");
+  try {
+    if (accountMode==="login") await signInWithEmailAndPassword(auth, email, password);
+    else await createUserWithEmailAndPassword(auth, email, password);
+    passwordInput.value = "";
+    showMessage(accountMode==="login" ? "Logged in!" : "Account created!", true);
+    window.dispatchEvent(new Event("kanoodle-account-ready"));
+    setTimeout(() => modal.hidden=true, 650);
+  } catch (error) {
+    showMessage(friendlyError(error));
+  } finally {
+    submitButton.disabled = false;
+  }
 });
-updateAccountButton();
-async function submitCompletedGrid(layout){if(!getToken())throw new Error("Log in before submitting a completed grid.");return await api("submit-grid",{layout:Array.isArray(layout)?layout.join(""):String(layout)});}
-async function findClosestGrid(layout){return await api("closest-grid",{layout:Array.isArray(layout)?layout.join(""):String(layout)});}
-window.kanoodleCloud={submitCompletedGrid,findClosestGrid};
+
+onAuthStateChanged(auth, user => {
+  currentUser = user;
+  updateAccountButton();
+  window.dispatchEvent(new Event("kanoodle-auth-changed"));
+});
+
+function normalizeGrid(value) {
+  const layout = Array.isArray(value) ? value.join("") : String(value);
+  if (layout.length !== 55 || !/^[ROYGDLBPMKWA]{55}$/.test(layout)) throw new Error("Invalid completed grid.");
+  return layout;
+}
+function flipGrid(value, flipX, flipY) {
+  const out = Array(55);
+  for (let r=0; r<5; r++) for (let c=0; c<11; c++) {
+    out[(flipY ? 4-r : r)*11 + (flipX ? 10-c : c)] = value[r*11+c];
+  }
+  return out.join("");
+}
+async function fingerprint(layout) {
+  const variants = [
+    layout,
+    flipGrid(layout, true, false),
+    flipGrid(layout, false, true),
+    flipGrid(layout, true, true)
+  ];
+  const canonical = variants.sort()[0];
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical)));
+  return [...bytes].map(value => value.toString(16).padStart(2,"0")).join("");
+}
+async function submitCompletedGrid(value) {
+  if (!auth.currentUser) throw new Error("Log in before submitting a completed grid.");
+  const layout = normalizeGrid(value);
+  const id = await fingerprint(layout);
+  const gridRef = doc(db, "completedGrids", id);
+  return await runTransaction(db, async transaction => {
+    const previous = await transaction.get(gridRef);
+    if (previous.exists()) {
+      const saved = previous.data();
+      return {accepted:false, type:saved.layout===layout ? "already-completed" : "flipped-version"};
+    }
+    transaction.set(gridRef, {
+      layout,
+      fingerprint:id,
+      playerId:auth.currentUser.uid,
+      completedAt:serverTimestamp()
+    });
+    return {accepted:true, type:"new"};
+  });
+}
+async function findClosestGrid(value) {
+  if (!auth.currentUser) throw new Error("Log in to search completed grids.");
+  const target = normalizeGrid(value);
+  const snapshot = await getDocs(query(collection(db,"completedGrids"),limit(500)));
+  let best = null;
+  snapshot.forEach(item => {
+    const saved = item.data();
+    if (typeof saved.layout !== "string" || saved.layout.length!==55) return;
+    let matches=0;
+    for(let i=0;i<55;i++) if(target[i]===saved.layout[i]) matches++;
+    if(!best || matches>best.matches) best={matches,total:55,layout:saved.layout};
+  });
+  return best;
+}
+window.kanoodleCloud = {submitCompletedGrid,findClosestGrid};
 window.dispatchEvent(new Event("kanoodle-cloud-ready"));
 </script>
 <script>
