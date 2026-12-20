@@ -69,4 +69,4 @@ The Worker checks login passwords and writes data. The website never receives th
 - Do not reuse a password from another website.
 - Do not share the service-account JSON key or Cloudflare secrets.
 - Add Cloudflare rate limiting to the Worker before sharing the site widely, to slow automated login attempts.
-- The grid submission functions are available as `window.kanoodleCloud.submitCompletedGrid(layout)` and `window.kanoodleCloud.findClosestGrid(layout)`. The game still needs to call the submission function when the final piece is placed.
+- The game automatically checks the grid as soon as all 12 pieces are placed. The functions are also available as `window.kanoodleCloud.submitCompletedGrid(layout)` and `window.kanoodleCloud.findClosestGrid(layout)`.
