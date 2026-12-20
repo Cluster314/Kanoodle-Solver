@@ -264,8 +264,25 @@ W:{name:"White",color:"#ffffff",cells:[[0,0],[1,0],[1,1]]},
 A:{name:"Silver",color:"#c5ccd6",cells:[[1,0],[0,1],[1,1],[2,1],[1,2]]}
 };
 const board=document.querySelector("#board"),tray=document.querySelector("#tray"),status=document.querySelector("#status"),ghost=document.querySelector("#drag-ghost");
-const placementSound=new Audio("./freesound_community-button_press-37329.mp3");placementSound.preload="auto";
-function playPlacementSound(){const sound=placementSound.cloneNode();sound.volume=.6;sound.play().catch(()=>{}); }
+const placementAudioContext=new (window.AudioContext||window.webkitAudioContext)();
+let placementAudioBuffer=null;
+fetch("./freesound_community-button_press-37329.mp3")
+  .then(response=>response.arrayBuffer())
+  .then(data=>placementAudioContext.decodeAudioData(data))
+  .then(buffer=>{placementAudioBuffer=buffer})
+  .catch(()=>{});
+document.addEventListener("pointerdown",()=>{if(placementAudioContext.state==="suspended")placementAudioContext.resume()},{passive:true});
+function playPlacementSound(){
+  if(!placementAudioBuffer)return;
+  if(placementAudioContext.state==="suspended")placementAudioContext.resume();
+  const source=placementAudioContext.createBufferSource();
+  const gain=placementAudioContext.createGain();
+  source.buffer=placementAudioBuffer;
+  gain.gain.value=.6;
+  source.connect(gain);
+  gain.connect(placementAudioContext.destination);
+  source.start(0);
+}
 const placedLayer=document.createElement("div");placedLayer.id="placed-layer";board.append(placedLayer);
 const orientations={},placements={};let drag=null,hoverTimer=null;
 Object.keys(pieces).forEach(id=>{orientations[id]=normalize(pieces[id].cells)});
