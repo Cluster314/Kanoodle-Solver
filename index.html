@@ -73,22 +73,7 @@ button:hover{background:#303c4b}
 </main>
 <div id="drag-ghost"></div>
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, deleteUser } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, runTransaction, serverTimestamp, getDocs, collection } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyDXOF9q4MLVGAIkO0CwM4LqwMjgrC6QGYU",
-  authDomain: "kanoodle-solver.firebaseapp.com",
-  projectId: "kanoodle-solver",
-  storageBucket: "kanoodle-solver.firebasestorage.app",
-  messagingSenderId: "583347667058",
-  appId: "1:583347667058:web:3d8597d4723f6f2b1ec2eb"
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+const API_URL = "PASTE_YOUR_CLOUDFLARE_WORKER_URL_HERE";
 const modal = document.querySelector("#account-modal");
 const accountButton = document.querySelector("#account-button");
 const accountForm = document.querySelector("#account-form");
@@ -97,155 +82,53 @@ const passwordInput = document.querySelector("#account-password");
 const accountMessage = document.querySelector("#account-message");
 const submitButton = document.querySelector("#account-submit");
 let accountMode = "login";
-
-function showMessage(message, success=false) {
-  accountMessage.textContent = message;
-  accountMessage.classList.toggle("success", success);
+let currentUsername = localStorage.getItem("kanoodleUsername") || "";
+function getToken(){return localStorage.getItem("kanoodleSession")||"";}
+async function api(path,data){
+  if(API_URL.includes("PASTE_YOUR_CLOUDFLARE")) throw new Error("The secure account server still needs to be connected.");
+  const response=await fetch(API_URL.replace(/\/$/,"")+"/"+path,{method:"POST",headers:{"content-type":"application/json",...(getToken()?{authorization:"Bearer "+getToken()}:{})},body:JSON.stringify(data)});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(result.error||"Something went wrong.");
+  return result;
 }
-function normalizeUsername(value) {
-  return value.trim().toLowerCase();
+function showMessage(message,success=false){accountMessage.textContent=message;accountMessage.classList.toggle("success",success);}
+function normalizeUsername(value){return value.trim().toLowerCase();}
+function updateAccountButton(){accountButton.textContent=currentUsername?currentUsername+" · Log out":"Log in";accountButton.title=currentUsername?"Logged in as "+currentUsername+". Click to log out.":"Log in or create an account";}
+function openAccount(mode="login"){
+  accountMode=mode;
+  document.querySelector("#login-tab").classList.toggle("selected",mode==="login");
+  document.querySelector("#signup-tab").classList.toggle("selected",mode==="signup");
+  submitButton.textContent=mode==="login"?"Log in":"Create account";
+  passwordInput.autocomplete=mode==="login"?"current-password":"new-password";
+  showMessage("");modal.hidden=false;usernameInput.focus();
 }
-function usernameEmail(username) {
-  return username + "@kanoodle-solver.firebaseapp.com";
-}
-function openAccount(mode="login") {
-  accountMode = mode;
-  document.querySelector("#login-tab").classList.toggle("selected", mode==="login");
-  document.querySelector("#signup-tab").classList.toggle("selected", mode==="signup");
-  submitButton.textContent = mode==="login" ? "Log in" : "Create account";
-  passwordInput.autocomplete = mode==="login" ? "current-password" : "new-password";
-  showMessage("");
-  modal.hidden = false;
-  usernameInput.focus();
-}
-document.querySelector("#account-button").addEventListener("click", () => {
-  if (auth.currentUser) signOut(auth);
+accountButton.addEventListener("click",()=>{
+  if(currentUsername){localStorage.removeItem("kanoodleSession");localStorage.removeItem("kanoodleUsername");currentUsername="";updateAccountButton();showMessage("Logged out.",true);}
   else openAccount("login");
 });
-document.querySelector("#account-close").addEventListener("click", () => modal.hidden=true);
-modal.addEventListener("click", event => { if(event.target===modal) modal.hidden=true; });
-document.querySelector("#login-tab").addEventListener("click", () => openAccount("login"));
-document.querySelector("#signup-tab").addEventListener("click", () => openAccount("signup"));
-
-accountForm.addEventListener("submit", async event => {
+document.querySelector("#account-close").addEventListener("click",()=>modal.hidden=true);
+modal.addEventListener("click",event=>{if(event.target===modal)modal.hidden=true;});
+document.querySelector("#login-tab").addEventListener("click",()=>openAccount("login"));
+document.querySelector("#signup-tab").addEventListener("click",()=>openAccount("signup"));
+accountForm.addEventListener("submit",async event=>{
   event.preventDefault();
-  const username = normalizeUsername(usernameInput.value);
-  const password = passwordInput.value;
-  if (!/^[a-z0-9_]{3,20}$/.test(username)) {
-    showMessage("Use 3–20 characters: letters, numbers or underscores.");
-    return;
-  }
-  if (password.length < 8) {
-    showMessage("Your password must be at least 8 characters.");
-    return;
-  }
-  submitButton.disabled = true;
-  showMessage(accountMode==="login" ? "Logging in…" : "Creating account…");
-  try {
-    const email = usernameEmail(username);
-    if (accountMode==="signup") {
-      const credential = await createUserWithEmailAndPassword(auth, email, password);
-      const usernameRef = doc(db, "usernames", username);
-      try {
-        await runTransaction(db, async transaction => {
-          const existing = await transaction.get(usernameRef);
-          if (existing.exists()) throw new Error("That username is already taken. Please choose another.");
-          transaction.set(usernameRef, { uid: credential.user.uid, username, createdAt: serverTimestamp() });
-          transaction.set(doc(db, "users", credential.user.uid), { username, createdAt: serverTimestamp() });
-        });
-      } catch (error) {
-        await deleteUser(credential.user).catch(()=>{});
-        throw error;
-      }
-      showMessage("Account created! You're logged in.", true);
-    } else {
-      await signInWithEmailAndPassword(auth, email, password);
-      showMessage("Logged in successfully!", true);
-    }
-    passwordInput.value = "";
-    setTimeout(() => { modal.hidden=true; }, 650);
-  } catch (error) {
-    const code = error.code || "";
-    let message = error.message || "Something went wrong. Please try again.";
-    if (code==="auth/email-already-in-use") message="That username is already taken. Try logging in instead.";
-    else if (code==="auth/invalid-credential" || code==="auth/user-not-found") message="Incorrect username or password.";
-    else if (code==="auth/weak-password") message="Choose a stronger password (at least 8 characters).";
-    else if (code==="auth/operation-not-allowed") message="Enable Email/Password sign-in in Firebase Authentication first.";
-    else if (code==="permission-denied") message="Firestore rules need to be updated before accounts can be created.";
-    showMessage(message);
-  } finally {
-    submitButton.disabled = false;
-  }
+  const username=normalizeUsername(usernameInput.value),password=passwordInput.value;
+  if(!/^[a-z0-9_]{3,20}$/.test(username)){showMessage("Use 3–20 characters: letters, numbers or underscores.");return;}
+  if(password.length<8){showMessage("Your password must be at least 8 characters.");return;}
+  submitButton.disabled=true;showMessage(accountMode==="login"?"Logging in…":"Creating account…");
+  try{
+    const result=await api(accountMode==="login"?"login":"register",{username,password});
+    localStorage.setItem("kanoodleSession",result.token);localStorage.setItem("kanoodleUsername",result.username);
+    currentUsername=result.username;updateAccountButton();passwordInput.value="";showMessage(accountMode==="login"?"Logged in!":"Account created! You're logged in.",true);
+    setTimeout(()=>modal.hidden=true,650);
+  }catch(error){showMessage(error.message);}
+  finally{submitButton.disabled=false;}
 });
-
-onAuthStateChanged(auth, async user => {
-  if (!user) {
-    accountButton.textContent = "Log in";
-    accountButton.title = "Log in or create an account";
-    return;
-  }
-  try {
-    const profile = await getDoc(doc(db, "users", user.uid));
-    const username = profile.exists() ? profile.data().username : "Player";
-    accountButton.textContent = username + " · Log out";
-    accountButton.title = "Logged in as " + username + ". Click to log out.";
-  } catch {
-    accountButton.textContent = "Account · Log out";
-  }
-});
-
-function transformLayout(layout, flipX, flipY) {
-  const source = Array.isArray(layout) ? layout.join("") : String(layout);
-  if (source.length !== 55) throw new Error("A completed grid must contain exactly 55 cells.");
-  const output = Array(55);
-  for (let row=0; row<5; row++) for (let col=0; col<11; col++) {
-    const targetRow = flipY ? 4-row : row;
-    const targetCol = flipX ? 10-col : col;
-    output[targetRow*11+targetCol] = source[row*11+col];
-  }
-  return output.join("");
-}
-async function fingerprint(layout) {
-  const bytes = new TextEncoder().encode(layout);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)].map(value=>value.toString(16).padStart(2,"0")).join("");
-}
-async function submitCompletedGrid(layout) {
-  const user = auth.currentUser;
-  if (!user) throw new Error("Log in before submitting a completed grid.");
-  const original = Array.isArray(layout) ? layout.join("") : String(layout);
-  const variants = [original, transformLayout(original,true,false), transformLayout(original,false,true), transformLayout(original,true,true)];
-  const canonical = variants.slice().sort()[0];
-  const id = await fingerprint(canonical);
-  const gridRef = doc(db, "completedGrids", id);
-  const profile = await getDoc(doc(db, "users", user.uid));
-  const username = profile.exists() ? profile.data().username : "Player";
-  return await runTransaction(db, async transaction => {
-    const existing = await transaction.get(gridRef);
-    if (existing.exists()) {
-      const previous = existing.data();
-      return { accepted:false, type: previous.layout===original ? "already-completed" : "flipped-version", username: previous.username || "another player" };
-    }
-    transaction.set(gridRef, { layout:original, fingerprint:id, username, playerId:user.uid, completedAt:serverTimestamp() });
-    return { accepted:true, type:"new" };
-  });
-}
-async function findClosestGrid(layout) {
-  const target = Array.isArray(layout) ? layout.join("") : String(layout);
-  const snapshot = await getDocs(collection(db, "completedGrids"));
-  let closest = null, best = -1;
-  snapshot.forEach(item => {
-    const saved = item.data();
-    if (typeof saved.layout!=="string" || saved.layout.length!==55) return;
-    let matches=0;
-    for(let i=0;i<55;i++) if(target[i]===saved.layout[i]) matches++;
-    if(matches>best){best=matches;closest={username:saved.username||"Player",matches,total:55,layout:saved.layout};}
-  });
-  return closest;
-}
-window.kanoodleFirebase = { app, auth, db };
-window.kanoodleCloud = { submitCompletedGrid, findClosestGrid };
-window.dispatchEvent(new Event("kanoodle-firebase-ready"));
+updateAccountButton();
+async function submitCompletedGrid(layout){if(!getToken())throw new Error("Log in before submitting a completed grid.");return await api("submit-grid",{layout:Array.isArray(layout)?layout.join(""):String(layout)});}
+async function findClosestGrid(layout){return await api("closest-grid",{layout:Array.isArray(layout)?layout.join(""):String(layout)});}
+window.kanoodleCloud={submitCompletedGrid,findClosestGrid};
+window.dispatchEvent(new Event("kanoodle-cloud-ready"));
 </script>
 <script>
 const pieces={
