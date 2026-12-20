@@ -5,89 +5,83 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kanoodle-Solver</title>
 <style>
-:root{color-scheme:dark;--bg:#101318;--panel:#191f28;--line:#303947;--text:#f3f5f7;--muted:#9ba7b5;--cell:clamp(24px,4.4vw,44px);--bead-size:var(--cell);--board-pad:9px;--board-gap:4px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{color-scheme:dark;--bg:#101318;--panel:#191f28;--line:#303947;--text:#f3f5f7;--muted:#9ba7b5;--cell:clamp(24px,4.4vw,44px);--board-pad:9px;--board-gap:4px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#263344 0,transparent 55%),var(--bg);color:var(--text)}
-header{padding:28px 20px 18px;text-align:center}
-h1{margin:0;font-size:clamp(28px,5vw,42px);letter-spacing:-1.5px}
-header p{margin:8px 0 0;color:var(--muted)}
+header{padding:28px 20px 18px;text-align:center}h1{margin:0;font-size:clamp(28px,5vw,42px);letter-spacing:-1.5px}header p{margin:8px 0 0;color:var(--muted)}
 main{width:min(1100px,100%);margin:auto;padding:12px 18px 48px;display:grid;gap:22px}
 .panel{background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 14px 40px #0003}
-.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
-h2{font-size:17px;margin:0}
-.hint{font-size:13px;color:var(--muted)}
+.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}h2{font-size:17px;margin:0}.hint{font-size:13px;color:var(--muted)}
 .board-wrap{overflow-x:auto;padding:4px 0 8px}
-#board{display:grid;grid-template-columns:repeat(11,var(--cell));grid-template-rows:repeat(5,var(--cell));gap:var(--board-gap);width:max-content;margin:auto;padding:var(--board-pad);border-radius:12px;background:#0b0e12;border:1px solid #384250;touch-action:pan-x pan-y}
-.slot{width:var(--cell);height:var(--cell);aspect-ratio:1;border:1px solid #343e4b;border-radius:6px;background:#1b222c;min-width:0;min-height:0}
-.slot.over{outline:2px solid #fff;outline-offset:-2px}
-#tray{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:20px 24px}
-.piece-card{display:grid;gap:8px;justify-items:center;min-width:76px}
-.piece-name{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.08em}
-.piece{display:grid;gap:3px;touch-action:none;cursor:grab;user-select:none;padding:3px;border-radius:8px}
-.piece:active{cursor:grabbing}
-.bead{width:var(--bead-size);height:var(--bead-size);border-radius:7px;box-shadow:inset 0 2px 3px #ffffff55,inset 0 -3px 4px #0005,0 2px 3px #0005}
-.piece.dragging{opacity:.4}\n.placed-piece{position:absolute;inset:0;pointer-events:none}\n.placed-piece .bead{position:absolute;width:var(--cell);height:var(--cell);pointer-events:auto}
-#drag-ghost{position:fixed;z-index:20;pointer-events:none;display:none;gap:4px;opacity:.9;filter:drop-shadow(0 8px 12px #0008)}
+#board{position:relative;display:grid;grid-template-columns:repeat(11,var(--cell));grid-template-rows:repeat(5,var(--cell));gap:var(--board-gap);width:max-content;margin:auto;padding:var(--board-pad);border-radius:12px;background:#0b0e12;border:1px solid #384250;touch-action:pan-x pan-y}
+.slot{width:var(--cell);height:var(--cell);border:1px solid #343e4b;border-radius:50%;background:#1b222c;min-width:0;min-height:0}
+#placed-layer{position:absolute;inset:var(--board-pad);pointer-events:none}
+.placed-piece{position:absolute;pointer-events:auto;touch-action:none;cursor:grab}
+.placed-piece:active,.piece:active{cursor:grabbing}
+.bead{width:var(--cell);height:var(--cell);border-radius:50%;box-shadow:inset 0 2px 3px #ffffff55,inset 0 -3px 4px #0005,0 2px 3px #0005}
+#tray{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:22px 24px}
+.piece-card{display:grid;gap:8px;justify-items:center;min-width:92px}
+.piece-name{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.06em}
+.piece-controls{display:flex;gap:5px}.piece-controls button{padding:5px 8px;font-size:12px}
+.piece{display:grid;gap:var(--board-gap);touch-action:none;cursor:grab;user-select:none;padding:3px;border-radius:8px;position:relative}
+.piece[hidden]{display:none}
+#drag-ghost{position:fixed;z-index:50;pointer-events:none;display:none;gap:var(--board-gap);opacity:.95;filter:drop-shadow(0 8px 12px #0008);padding:0}
 #status{min-height:20px;text-align:center;color:var(--muted);font-size:13px;margin-top:12px}
 .actions{display:flex;justify-content:center;gap:10px;margin-top:14px}
 button{border:1px solid var(--line);background:#252e3a;color:var(--text);padding:9px 15px;border-radius:9px;font:inherit;font-size:13px;cursor:pointer}
 button:hover{background:#303c4b}
-@media(max-width:520px){:root{--cell:clamp(22px,6.1vw,34px);--board-pad:6px;--board-gap:3px}main{padding:8px 10px 32px}.panel{padding:14px}.hint{max-width:180px;text-align:right}#board{gap:3px;padding:6px}.bead{border-radius:5px}}
+@media(max-width:520px){:root{--cell:clamp(22px,6.1vw,34px);--board-pad:6px;--board-gap:3px}main{padding:8px 10px 32px}.panel{padding:14px}.hint{max-width:180px;text-align:right}#board{gap:3px;padding:6px}}
 </style>
 </head>
 <body>
-<header>
-<h1>Kanoodle-Solver</h1>
-<p>Build a board by dragging the original 12 pieces into place.</p>
-</header>
+<header><h1>Kanoodle-Solver</h1><p>Build a board by dragging the original 12 pieces into place.</p></header>
 <main>
 <section class="panel">
-<div class="panel-heading"><h2>5 × 11 Board</h2><span class="hint">Drag pieces onto the board · Drag them back to remove</span></div>
+<div class="panel-heading"><h2>5 × 11 Board</h2><span class="hint">Drag pieces on, off, or around the board</span></div>
 <div class="board-wrap"><div id="board" aria-label="Empty 5 by 11 Kanoodle board"></div></div>
-<div id="status" aria-live="polite">All 12 pieces are ready. Nothing is being solved yet.</div>
+<div id="status" aria-live="polite">All 12 pieces are ready. No solving logic is active.</div>
 <div class="actions"><button id="reset">Reset board</button></div>
 </section>
 <section class="panel">
-<div class="panel-heading"><h2>Your pieces</h2><span class="hint">Each piece keeps its original shape and orientation.</span></div>
+<div class="panel-heading"><h2>Your pieces</h2><span class="hint">Use ↻ to rotate and ⇋ to flip.</span></div>
 <div id="tray"></div>
 </section>
 </main>
 <div id="drag-ghost"></div>
 <script>
-const pieces = {
- R:{name:"Red",color:"#ef4444",cells:[[1,0],[2,0],[0,1],[1,1],[2,1]]},
- O:{name:"Orange",color:"#f59e0b",cells:[[0,0],[0,1],[0,2],[1,2]]},
- Y:{name:"Yellow",color:"#facc15",cells:[[0,0],[2,0],[0,1],[1,1],[2,1]]},
- G:{name:"Lime green",color:"#84cc16",cells:[[0,0],[1,0],[0,1],[1,1]]},
- D:{name:"Dark green",color:"#15803d",cells:[[0,0],[1,0],[2,0],[-1,1],[0,1]]},
- L:{name:"Light blue",color:"#38bdf8",cells:[[0,0],[0,1],[0,2],[1,2],[2,2]]},
- B:{name:"Dark blue",color:"#2563eb",cells:[[0,0],[0,1],[0,2],[0,3],[1,3]]},
- P:{name:"Purple",color:"#8b5cf6",cells:[[0,0],[0,1],[0,2],[0,3]]},
- M:{name:"Magenta",color:"#db2777",cells:[[0,0],[0,1],[1,1],[1,2],[2,2]]},
- K:{name:"Light pink",color:"#f0a6ca",cells:[[0,0],[1,0],[2,0],[3,0],[1,1]]},
- W:{name:"White",color:"#e5e7eb",cells:[[0,0],[1,0],[1,1]]},
- A:{name:"Silver",color:"#9ca3af",cells:[[1,0],[0,1],[1,1],[2,1],[1,2]]}
+const pieces={
+R:{name:"Red",color:"#ef4444",cells:[[1,0],[2,0],[0,1],[1,1],[2,1]]},
+O:{name:"Orange",color:"#f59e0b",cells:[[0,0],[0,1],[0,2],[1,2]]},
+Y:{name:"Yellow",color:"#facc15",cells:[[0,0],[2,0],[0,1],[1,1],[2,1]]},
+G:{name:"Lime green",color:"#84cc16",cells:[[0,0],[1,0],[0,1],[1,1]]},
+D:{name:"Dark green",color:"#15803d",cells:[[0,0],[1,0],[2,0],[-1,1],[0,1]]},
+L:{name:"Light blue",color:"#38bdf8",cells:[[0,0],[0,1],[0,2],[1,2],[2,2]]},
+B:{name:"Dark blue",color:"#2563eb",cells:[[0,0],[0,1],[0,2],[0,3],[1,3]]},
+P:{name:"Purple",color:"#8b5cf6",cells:[[0,0],[0,1],[0,2],[0,3]]},
+M:{name:"Magenta",color:"#db2777",cells:[[0,0],[0,1],[1,1],[1,2],[2,2]]},
+K:{name:"Light pink",color:"#f0a6ca",cells:[[0,0],[1,0],[2,0],[3,0],[1,1]]},
+W:{name:"White",color:"#e5e7eb",cells:[[0,0],[1,0],[1,1]]},
+A:{name:"Silver",color:"#9ca3af",cells:[[1,0],[0,1],[1,1],[2,1],[1,2]]}
 };
 const board=document.querySelector("#board"),tray=document.querySelector("#tray"),status=document.querySelector("#status"),ghost=document.querySelector("#drag-ghost");
-const occupied=new Map();let active=null,dragOffset={x:0,y:0};
-for(let i=0;i<55;i++){const cell=document.createElement("div");cell.className="slot";cell.dataset.index=i;board.append(cell)}
-function bounds(cells){const xs=cells.map(c=>c[0]),ys=cells.map(c=>c[1]);return {minX:Math.min(...xs),minY:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs)+1,h:Math.max(...ys)-Math.min(...ys)+1}}
-function makePiece(id){const data=pieces[id],b=bounds(data.cells),el=document.createElement("div");el.className="piece";el.dataset.id=id;el.style.gridTemplateColumns=`repeat(${b.w},var(--bead-size,27px))`;el.style.gridTemplateRows=`repeat(${b.h},var(--bead-size,27px))`;el.style.position="relative";el.style.width="max-content";el.style.height="max-content";el.style.setProperty("--piece-color",data.color);
-data.cells.forEach(([x,y])=>{const bead=document.createElement("div");bead.className="bead";bead.style.background=data.color;bead.style.gridColumn=x-b.minX+1;bead.style.gridRow=y-b.minY+1;el.append(bead)});
-el.addEventListener("pointerdown",startDrag);return el}
-function addTrayPiece(id){const card=document.createElement("div");card.className="piece-card";const name=document.createElement("div");name.className="piece-name";name.textContent=id+" · "+pieces[id].name;card.append(name,makePiece(id));tray.append(card)}
-Object.keys(pieces).forEach(addTrayPiece);
-function startDrag(e){if(e.button!==0)return;const el=e.currentTarget,id=el.dataset.id;const placed=el.dataset.placed==="true";const bead=e.target.closest(".bead");const cells=pieces[id].cells;const b=bounds(cells);const beadIndex=[...el.children].indexOf(bead);const [cx,cy]=cells[beadIndex];dragOffset={x:cx-b.minX,y:cy-b.minY};active={id,el,placed,from:el.parentElement,origin:el.dataset.origin?Number(el.dataset.origin):null};el.classList.add("dragging");el.setPointerCapture(e.pointerId);window.addEventListener("pointermove",moveDrag);window.addEventListener("pointerup",endDrag,{once:true});e.preventDefault()}
-function moveDrag(e){if(!active)return;ghost.innerHTML="";const el=makePiece(active.id);el.style.pointerEvents="none";el.style.cursor="grabbing";ghost.append(el);ghost.style.display="block";ghost.style.left=(e.clientX+10)+"px";ghost.style.top=(e.clientY+10)+"px"}
-function endDrag(e){window.removeEventListener("pointermove",moveDrag);ghost.style.display="none";if(!active)return;const a=active;active=null;a.el.classList.remove("dragging");const stack=document.elementsFromPoint(e.clientX,e.clientY);const target=stack[0];if(stack.some(node=>tray.contains(node))){if(a.placed)removePlaced(a.id);status.textContent=pieces[a.id].name+" returned to the tray.";return}
-const slot=stack.find(node=>node.classList&&node.classList.contains("slot"));if(!slot){if(!a.placed)status.textContent="Drop a piece onto the board, or back in the tray.";return}
-const index=Number(slot.dataset.index),row=Math.floor(index/11),col=index%11;const b=bounds(pieces[a.id].cells);const anchorX=col-dragOffset.x,anchorY=row-dragOffset.y;const positions=pieces[a.id].cells.map(([x,y])=>({r:anchorY+y-b.minY,c:anchorX+x-b.minX}));const valid=positions.every(p=>p.r>=0&&p.r<5&&p.c>=0&&p.c<11&&(!occupied.has(p.r*11+p.c)||occupied.get(p.r*11+p.c)===a.id));if(!valid){status.textContent="That piece doesn't fit there. Try another spot.";return}
-if(a.placed)removePlaced(a.id,false);const card=a.placed?a.from.parentElement:null;if(!a.placed)a.from.remove();const el=a.el;el.dataset.placed="true";el.dataset.origin=positions[0].r*11+positions[0].c;el.style.position="absolute";el.style.left="0";el.style.top="0";el.remove();const pieceCells=pieces[a.id].cells;positions.forEach(p=>{const idx=p.r*11+p.c;occupied.set(idx,a.id);const cell=board.children[idx];cell.style.background=pieces[a.id].color;cell.style.borderColor=pieces[a.id].color;cell.dataset.piece=a.id});const placed=document.createElement("div");placed.className="placed-piece";placed.dataset.id=a.id;placed.style.position="absolute";placed.style.inset="0";placed.style.pointerEvents="none";positions.forEach(p=>{const bead=document.createElement("div");bead.className="bead";bead.style.position="absolute";bead.style.left=`calc(var(--board-pad) + ${p.c} * (var(--cell) + var(--board-gap)))`;bead.style.top=`calc(var(--board-pad) + ${p.r} * (var(--cell) + var(--board-gap)))`;bead.style.background=pieces[a.id].color;placed.append(bead)});board.style.position="relative";board.append(placed);placed.style.cursor="grab";placed.addEventListener("pointerdown",e=>{const first=positions[0];dragOffset={x:0,y:0};const beads=[...placed.children];const hit=beads.findIndex(bead=>bead===e.target);const hitPos=positions[Math.max(0,hit)];const shapeBounds=bounds(pieces[a.id].cells);const shapeCell=pieces[a.id].cells[hit];dragOffset={x:shapeCell[0]-shapeBounds.minX,y:shapeCell[1]-shapeBounds.minY};startPlacedDrag(e,a.id,placed,first,dragOffset)}) ;placed.dataset.origin=positions[0].r*11+positions[0].c;placed.dataset.cells=JSON.stringify(positions);status.textContent=pieces[a.id].name+" placed."}
-function startPlacedDrag(e,id,el,origin,offset){if(e.button!==0)return;active={id,el,placed:true,from:el,origin:origin.r*11+origin.c,positions:JSON.parse(el.dataset.cells)};dragOffset=offset;el.setPointerCapture(e.pointerId);window.addEventListener("pointermove",moveDrag);window.addEventListener("pointerup",endPlacedDrag,{once:true});e.preventDefault()}
-function endPlacedDrag(e){window.removeEventListener("pointermove",moveDrag);ghost.style.display="none";if(!active)return;const a=active;active=null;const stack=document.elementsFromPoint(e.clientX,e.clientY);const target=stack[0];if(stack.some(node=>tray.contains(node))){removePlaced(a.id);status.textContent=pieces[a.id].name+" returned to the tray.";return}const slot=stack.find(node=>node.classList&&node.classList.contains("slot"));if(!slot)return;const index=Number(slot.dataset.index),row=Math.floor(index/11),col=index%11;const b=bounds(pieces[a.id].cells);const anchorX=col-dragOffset.x,anchorY=row-dragOffset.y;const positions=pieces[a.id].cells.map(([x,y])=>({r:anchorY+y-b.minY,c:anchorX+x-b.minX}));const valid=positions.every(p=>p.r>=0&&p.r<5&&p.c>=0&&p.c<11&&(!occupied.has(p.r*11+p.c)||occupied.get(p.r*11+p.c)===a.id));if(!valid){status.textContent="That piece doesn't fit there.";return}removePlaced(a.id,false);placeExisting(a.id,positions)}
-function placeExisting(id,positions){positions.forEach(p=>{const idx=p.r*11+p.c;occupied.set(idx,id);const cell=board.children[idx];cell.style.background=pieces[id].color;cell.style.borderColor=pieces[id].color;cell.dataset.piece=id});const placed=document.createElement("div");placed.className="placed-piece";placed.dataset.id=id;placed.dataset.cells=JSON.stringify(positions);placed.style.position="absolute";placed.style.inset="0";positions.forEach(p=>{const bead=document.createElement("div");bead.className="bead";bead.style.position="absolute";bead.style.left=`calc(var(--board-pad) + ${p.c} * (var(--cell) + var(--board-gap)))`;bead.style.top=`calc(var(--board-pad) + ${p.r} * (var(--cell) + var(--board-gap)))`;bead.style.background=pieces[id].color;placed.append(bead)});board.append(placed);placed.style.cursor="grab";placed.addEventListener("pointerdown",e=>{const hit=[...placed.children].indexOf(e.target);const first=positions[0],shapeBounds=bounds(pieces[id].cells),shapeCell=pieces[id].cells[Math.max(0,hit)];startPlacedDrag(e,id,placed,first,{x:shapeCell[0]-shapeBounds.minX,y:shapeCell[1]-shapeBounds.minY})})}
-function removePlaced(id,returnToTray=true){for(const [idx,piece] of occupied)if(piece===id){occupied.delete(idx);const cell=board.children[idx];cell.style.background="";cell.style.borderColor="";delete cell.dataset.piece}board.querySelectorAll(".placed-piece").forEach(el=>{if(el.dataset.id===id)el.remove()});if(returnToTray)addTrayPiece(id)}
-document.querySelector("#reset").addEventListener("click",()=>{occupied.clear();board.querySelectorAll(".slot").forEach(c=>{c.style.background="";c.style.borderColor="";delete c.dataset.piece});board.querySelectorAll(".placed-piece").forEach(e=>e.remove());tray.innerHTML="";Object.keys(pieces).forEach(addTrayPiece);status.textContent="Board cleared. All 12 pieces are back in the tray."});
+const placedLayer=document.createElement("div");placedLayer.id="placed-layer";board.append(placedLayer);
+const rotations={},flips={},placements={};let drag=null;
+Object.keys(pieces).forEach(id=>{rotations[id]=0;flips[id]=false});
+function shape(id){let cells=pieces[id].cells.map(([x,y])=>[flips[id]?-x:x,y]);for(let i=0;i<rotations[id];i++)cells=cells.map(([x,y])=>[-y,x]);const minX=Math.min(...cells.map(c=>c[0])),minY=Math.min(...cells.map(c=>c[1]));return cells.map(([x,y])=>[x-minX,y-minY])}
+function dims(cells){return {w:Math.max(...cells.map(c=>c[0]))+1,h:Math.max(...cells.map(c=>c[1]))+1}}
+function makeBead(id){const b=document.createElement("div");b.className="bead";b.style.background=pieces[id].color;return b}
+function buildTray(){tray.innerHTML="";Object.keys(pieces).forEach(id=>{const card=document.createElement("div");card.className="piece-card";const name=document.createElement("div");name.className="piece-name";name.textContent=id+" · "+pieces[id].name;const controls=document.createElement("div");controls.className="piece-controls";const rotate=document.createElement("button");rotate.textContent="↻";rotate.title="Rotate 90°";rotate.setAttribute("aria-label","Rotate "+pieces[id].name);rotate.onclick=()=>transform(id,"rotate");const flip=document.createElement("button");flip.textContent="⇋";flip.title="Flip horizontally";flip.setAttribute("aria-label","Flip "+pieces[id].name);flip.onclick=()=>transform(id,"flip");controls.append(rotate,flip);const el=document.createElement("div");el.className="piece";el.dataset.id=id;renderShape(el,id);el.hidden=!!placements[id];el.addEventListener("pointerdown",startDrag);card.append(name,controls,el);tray.append(card)})}
+function renderShape(el,id){const cells=shape(id),d=dims(cells);el.innerHTML="";el.style.gridTemplateColumns="repeat("+d.w+",var(--cell))";el.style.gridTemplateRows="repeat("+d.h+",var(--cell))";cells.forEach(([x,y])=>{const b=makeBead(id);b.style.gridColumn=x+1;b.style.gridRow=y+1;el.append(b)})}
+function drawBoard(){board.querySelectorAll(".slot").forEach(e=>e.remove());for(let i=0;i<55;i++){const s=document.createElement("div");s.className="slot";board.insertBefore(s,placedLayer)}placedLayer.innerHTML="";Object.keys(placements).forEach(id=>{const p=placements[id],cells=shape(id),d=dims(cells),el=document.createElement("div");el.className="placed-piece";el.dataset.id=id;el.style.left="calc("+p.c+" * (var(--cell) + var(--board-gap)))";el.style.top="calc("+p.r+" * (var(--cell) + var(--board-gap)))";el.style.width="calc("+d.w+" * var(--cell) + "+(d.w-1)+" * var(--board-gap))";el.style.height="calc("+d.h+" * var(--cell) + "+(d.h-1)+" * var(--board-gap))";el.style.display="grid";el.style.gridTemplateColumns="repeat("+d.w+",var(--cell))";el.style.gridTemplateRows="repeat("+d.h+",var(--cell))";el.style.gap="var(--board-gap)";cells.forEach(([x,y])=>{const b=makeBead(id);b.style.gridColumn=x+1;b.style.gridRow=y+1;el.append(b)});el.addEventListener("pointerdown",startDrag);placedLayer.append(el)})}
+function transform(id,kind){if(kind==="rotate")rotations[id]=(rotations[id]+1)%4;else flips[id]=!flips[id];if(placements[id]){const p=placements[id],old=shape(id);const oldCells=old.map(([x,y])=>[p.c+x,p.r+y]);const next=shape(id),d=dims(next);let anchor={r:p.r,c:p.c};if(anchor.r+d.h>5)anchor.r=5-d.h;if(anchor.c+d.w>11)anchor.c=11-d.w;if(anchor.r<0||anchor.c<0){status.textContent="This transformed piece is too large for its current spot.";if(kind==="rotate")rotations[id]=(rotations[id]+3)%4;else flips[id]=!flips[id];return}placements[id]=anchor}buildTray();drawBoard();status.textContent=pieces[id].name+(kind==="rotate"?" rotated.":" flipped.")}
+function startDrag(e){if(e.button!==0)return;const el=e.currentTarget,id=el.dataset.id,cells=shape(id),rect=el.getBoundingClientRect();const bead=e.target.closest(".bead");const index=[...el.children].indexOf(bead);const picked=cells[Math.max(0,index)]||[0,0];drag={id,wasPlaced:!!placements[id],offset:picked};el.setPointerCapture(e.pointerId);makeGhost(id);moveGhost(e);window.addEventListener("pointermove",moveDrag);window.addEventListener("pointerup",endDrag,{once:true});e.preventDefault()}
+function makeGhost(id){const cells=shape(id),d=dims(cells);ghost.innerHTML="";ghost.style.gridTemplateColumns="repeat("+d.w+",var(--cell))";ghost.style.gridTemplateRows="repeat("+d.h+",var(--cell))";cells.forEach(([x,y])=>{const b=makeBead(id);b.style.gridColumn=x+1;b.style.gridRow=y+1;ghost.append(b)});ghost.style.display="grid"}
+function moveGhost(e){if(!drag)return;const cell=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cell"))||30;const gap=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--board-gap"))||4;ghost.style.left=(e.clientX-drag.offset[0]*(cell+gap)-cell/2)+"px";ghost.style.top=(e.clientY-drag.offset[1]*(cell+gap)-cell/2)+"px"}
+function moveDrag(e){moveGhost(e)}
+function endDrag(e){window.removeEventListener("pointermove",moveDrag);ghost.style.display="none";if(!drag)return;const a=drag;drag=null;const rect=board.getBoundingClientRect();const inside=e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom;if(!inside){delete placements[a.id];buildTray();drawBoard();status.textContent=pieces[a.id].name+" moved off the board.";return}
+const styles=getComputedStyle(board),cell=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cell")),gap=parseFloat(styles.gap)||4,pad=parseFloat(styles.paddingLeft)||9;const x=e.clientX-rect.left-pad,y=e.clientY-rect.top-pad;const col=Math.floor(x/(cell+gap))-a.offset[0],row=Math.floor(y/(cell+gap))-a.offset[1];const d=dims(shape(a.id));const valid=row>=0&&col>=0&&row+d.h<=5&&col+d.w<=11;const cells=shape(a.id).map(([cx,cy])=>[row+cy,col+cx]);const blocked=cells.some(([r,c])=>Object.entries(placements).some(([id,p])=>id!==a.id&&shape(id).some(([x,y])=>p.r+y===r&&p.c+x===c)));if(!valid||blocked){status.textContent="That piece doesn't fit there. Try another spot.";return}placements[a.id]={r:row,c:col};buildTray();drawBoard();status.textContent=pieces[a.id].name+" placed."}
+document.querySelector("#reset").addEventListener("click",()=>{Object.keys(placements).forEach(id=>delete placements[id]);buildTray();drawBoard();status.textContent="Board cleared. All 12 pieces are back in the tray."});
+buildTray();drawBoard();
 </script>
 </body>
 </html>
