@@ -54,6 +54,17 @@ async function googleAccessToken(env) {
   cachedGoogleTokenUntil=Date.now()+(data.expires_in||3600)*1000;
   return cachedGoogleToken;
 }
+async function firestoreCommit(env,writes) {
+  const token=await googleAccessToken(env);
+  const response=await fetch("https://firestore.googleapis.com/v1/projects/"+env.GCP_PROJECT_ID+"/databases/(default)/documents:commit",{
+    method:"POST",
+    headers:{authorization:"Bearer "+token,"content-type":"application/json"},
+    body:JSON.stringify({writes})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(data.error?.message||"Firestore transaction failed.");
+  return data;
+}
 async function firestore(env, path, options={}) {
   const token = await googleAccessToken(env);
   const response = await fetch("https://firestore.googleapis.com/v1/projects/"+env.GCP_PROJECT_ID+"/databases/(default)/documents/"+path,{
@@ -119,10 +130,16 @@ async function handle(request,env) {
       const salt=b64url(crypto.getRandomValues(new Uint8Array(16)));
       const hash=await passwordHash(password,salt);
       const uid=crypto.randomUUID();
-      const usernameWrite=await firestore(env,"usernames/"+encodeURIComponent(name),{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({fields:objectToFields({uid,username:name,createdAt:new Date().toISOString()})})});
-      if(usernameWrite.status===409) return json({error:"That username is already taken."},409);
-      const accountWrite=await firestore(env,"accounts/"+uid,{method:"PATCH",body:JSON.stringify({fields:objectToFields({uid,username:name,salt,passwordHash:hash,iterations:310000})})});
-      if(![200,201].includes(accountWrite.status)) return json({error:"Could not create account."},500);
+      const root="projects/"+env.GCP_PROJECT_ID+"/databases/(default)/documents/";
+      try {
+        await firestoreCommit(env,[
+          {update:{name:root+"usernames/"+name,fields:objectToFields({uid,username:name,createdAt:new Date().toISOString()})},currentDocument:{exists:false}},
+          {update:{name:root+"accounts/"+uid,fields:objectToFields({uid,username:name,salt,passwordHash:hash,iterations:310000})},currentDocument:{exists:false}}
+        ]);
+      } catch(error) {
+        if(/ALREADY_EXISTS|FAILED_PRECONDITION|already exists|condition/i.test(error.message)) return json({error:"That username is already taken."},409);
+        throw error;
+      }
       return json({token:await makeSession(uid,name,env.SESSION_SECRET),username:name});
     }
     if(url.pathname==="/login" && request.method==="POST") {
@@ -152,8 +169,18 @@ async function handle(request,env) {
         const previous=fieldsToObject(existing.data.fields);
         return json({accepted:false,type:previous.layout===original?"already-completed":"flipped-version",username:previous.username||"another player"});
       }
-      const saved=await firestore(env,"completedGrids/"+id,{method:"PATCH",body:JSON.stringify({fields:objectToFields({layout:original,fingerprint:id,username:session.username,playerId:session.uid,completedAt:new Date().toISOString()})})});
-      return json({accepted:true,type:"new"});
+      const root="projects/"+env.GCP_PROJECT_ID+"/databases/(default)/documents/";
+      try {
+        await firestoreCommit(env,[{update:{name:root+"completedGrids/"+id,fields:objectToFields({layout:original,fingerprint:id,username:session.username,playerId:session.uid,completedAt:new Date().toISOString()})},currentDocument:{exists:false}}]);
+        return json({accepted:true,type:"new"});
+      } catch(error) {
+        if(/ALREADY_EXISTS|FAILED_PRECONDITION|already exists|condition/i.test(error.message)) {
+          const again=await firestore(env,"completedGrids/"+id);
+          const previous=fieldsToObject(again.data.fields);
+          return json({accepted:false,type:previous.layout===original?"already-completed":"flipped-version",username:previous.username||"another player"});
+        }
+        throw error;
+      }
     }
     if(url.pathname==="/closest-grid" && request.method==="POST") {
       const session=await readSession(request,env.SESSION_SECRET);
