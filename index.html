@@ -12,7 +12,7 @@ body{margin:0;background:radial-gradient(ellipse at 50% -20%,#263344 0,transpare
 header{flex:0 0 auto;padding:9px 14px 5px;text-align:center}.topbar{position:relative;display:flex;align-items:center;justify-content:center}.topbar>button{position:absolute;right:0;top:50%;transform:translateY(-50%)}.modal-backdrop{position:fixed;inset:0;z-index:10000;background:#05080dcc;display:grid;place-items:center;padding:16px}.modal-backdrop[hidden]{display:none}.account-modal{position:relative;width:min(390px,100%);background:#1a222d;border:1px solid #465365;border-radius:16px;padding:24px;box-shadow:0 20px 70px #0009}.account-modal h2{font-size:21px;margin:0 0 6px}.account-note{color:var(--muted);font-size:12px;margin:0 0 18px}.modal-close{position:absolute;right:12px;top:10px;font-size:22px;padding:2px 9px}.account-tabs{display:flex;gap:7px;margin-bottom:15px}.account-tabs button{flex:1}.account-tabs .selected,.account-modal .primary{background:#176c59;border-color:#25b997}.account-modal form{display:flex;flex-direction:column;gap:8px}.account-modal label{font-size:12px;color:#c5cfda;margin-top:5px}.account-modal input{width:100%;padding:11px;border-radius:8px;border:1px solid #465365;background:#101720;color:white;font:inherit}.account-modal .primary{margin-top:10px;padding:10px}.account-modal #account-message{min-height:18px;font-size:12px;color:#fbbf24;margin:12px 0 0}.account-modal #account-message.success{color:#6ee7b7}h1{margin:0;font-size:clamp(21px,3vw,30px);letter-spacing:-1px}header p{margin:3px 0 0;color:var(--muted);font-size:12px}
 .hover-tools{flex:0 0 auto;width:min(900px,calc(100% - 20px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:7px auto 10px}.hover-zone{min-height:68px;border:1px dashed #536174;border-radius:12px;background:#202936;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;padding:9px;transition:background .15s,border-color .15s}.hover-zone strong{font-size:15px}.hover-zone span{font-size:11px;color:var(--muted)}.hover-zone.active{background:#31445b;border:1px solid #8bbcff;box-shadow:0 0 0 2px #8bbcff22}
 main{width:100%;max-width:1200px;min-height:0;flex:1;margin:0 auto;padding:0 10px 10px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:10px}
-.panel{min-width:0;min-height:0;overflow:hidden;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:14px;padding:clamp(8px,1.3vw,14px);box-shadow:0 14px 40px #0003;display:flex;flex-direction:column}
+.panel{min-width:0;min-height:0;overflow:hidden;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:14px;padding:clamp(8px,1.3vw,14px);display:flex;flex-direction:column}
 .panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex:0 0 auto}h2{font-size:14px;margin:0}.hint{font-size:10px;color:var(--muted);text-align:right}
 .board-wrap{overflow:visible;padding:4px 0;display:flex;justify-content:center;align-items:center;flex:1;min-height:0}
 #board{position:relative;display:grid;grid-template-columns:repeat(11,var(--cell));grid-template-rows:repeat(5,var(--cell));gap:var(--board-gap);width:max-content;margin:auto;padding:var(--board-pad);border-radius:12px;background:#0b0e12;border:1px solid #384250;touch-action:pan-x pan-y}
@@ -20,21 +20,13 @@ main{width:100%;max-width:1200px;min-height:0;flex:1;margin:0 auto;padding:0 10p
 #placed-layer{position:absolute;inset:var(--board-pad);pointer-events:none}
 .placed-piece{position:absolute;pointer-events:auto;touch-action:none;cursor:grab}
 .placed-piece:active,.piece:active{cursor:grabbing}
-.bead{display:block;width:var(--cell);height:var(--cell);min-width:var(--cell);min-height:var(--cell);aspect-ratio:1/1;border-radius:50%!important;overflow:hidden;box-shadow:inset 0 2px 3px #ffffff55,inset 0 -3px 4px #0005,0 2px 3px #0005}
+.bead{display:block;width:var(--cell);height:var(--cell);min-width:var(--cell);min-height:var(--cell);aspect-ratio:1/1;border-radius:50%!important;overflow:hidden;}
 #tray{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:space-evenly;align-items:center;justify-content:space-evenly;gap:clamp(8px,1.5vw,18px);overflow:hidden;padding:5px 2px}
 .piece-card{display:flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:0;min-height:0;padding:2px}
 .piece-name{display:none}
 .piece-controls{display:none}.piece-controls button{min-width:42px;min-height:36px;padding:7px 10px;font-size:17px;font-weight:700;touch-action: manipulation}
 .piece{display:grid;gap:var(--board-gap);touch-action:none;cursor:grab;user-select:none;padding:2px;border-radius:8px;position:relative;max-width:100%;max-height:100%}
 .piece[hidden]{display:none}
-.hover-zone{box-shadow:inset 0 1px 0 #ffffff12,0 5px 0 #111820,0 7px 12px #0005}
-.panel{box-shadow:inset 0 1px 0 #ffffff0b,0 5px 0 #0b0e13,0 12px 28px #0005}
-#board{background:linear-gradient(145deg,#111722,#080b10);box-shadow:inset 0 3px 8px #000b,inset 0 1px 0 #ffffff12,0 5px 0 #05070a,0 9px 16px #0007}
-.slot{background:radial-gradient(circle at 35% 28%,#303b4a 0,#1b222c 58%,#111720 100%);border-color:#3d4a5a;box-shadow:inset 0 2px 4px #0008,0 1px 0 #ffffff0c}
-.bead{background-image:linear-gradient(145deg,#ffffff38 0%,#ffffff0b 34%,#00000000 52%,#00000040 100%);box-shadow:inset 0 2px 3px #ffffff66,inset 0 -4px 5px #0006,0 3px 4px #0008,0 1px 0 #ffffff20}
-button{box-shadow:inset 0 1px 0 #ffffff18,0 3px 0 #111820,0 5px 8px #0005;transition:transform .12s,box-shadow .12s,background .12s}
-button:active{transform:translateY(2px);box-shadow:inset 0 1px 2px #0005,0 1px 0 #111820,0 2px 4px #0005}
-.piece{filter:drop-shadow(0 3px 2px #0007)}
 
 #drag-ghost{position:fixed;z-index:9999;pointer-events:none;display:none;gap:var(--board-gap);opacity:.98;filter:drop-shadow(0 8px 12px #0008);padding:0;margin:0}
 #status{flex:0 0 auto;min-height:16px;text-align:center;color:var(--muted);font-size:10px;margin-top:5px}
@@ -256,7 +248,7 @@ Y:{name:"Yellow",color:"#ffe600",cells:[[0,0],[2,0],[0,1],[1,1],[2,1]]},
 G:{name:"Lime green",color:"#45c900",cells:[[0,0],[1,0],[0,1],[1,1]]},
 D:{name:"Dark green",color:"#006b25",cells:[[0,0],[1,0],[2,0],[-1,1],[0,1]]},
 L:{name:"Light blue",color:"#83cde3",cells:[[0,0],[0,1],[0,2],[1,2],[2,2]]},
-B:{name:"Dark blue",color:"#121a69",cells:[[0,0],[0,1],[0,2],[0,3],[1,3]]},
+B:{name:"Dark blue",color:"#10136b",cells:[[0,0],[0,1],[0,2],[0,3],[1,3]]},
 P:{name:"Purple",color:"#4d168f",cells:[[0,0],[0,1],[0,2],[0,3]]},
 M:{name:"Magenta",color:"#e52dbd",cells:[[0,0],[0,1],[1,1],[1,2],[2,2]]},
 K:{name:"Light pink",color:"#f0a6ca",cells:[[0,0],[1,0],[2,0],[3,0],[1,1]]},
@@ -264,6 +256,8 @@ W:{name:"White",color:"#ffffff",cells:[[0,0],[1,0],[1,1]]},
 A:{name:"Silver",color:"#c5ccd6",cells:[[1,0],[0,1],[1,1],[2,1],[1,2]]}
 };
 const board=document.querySelector("#board"),tray=document.querySelector("#tray"),status=document.querySelector("#status"),ghost=document.querySelector("#drag-ghost");
+const placementSound=new Audio("./freesound_community-button_press-37329.mp3");placementSound.preload="auto";
+function playPlacementSound(){const sound=placementSound.cloneNode();sound.volume=.6;sound.play().catch(()=>{}); }
 const placedLayer=document.createElement("div");placedLayer.id="placed-layer";board.append(placedLayer);
 const orientations={},placements={};let drag=null,hoverTimer=null;
 Object.keys(pieces).forEach(id=>{orientations[id]=normalize(pieces[id].cells)});
@@ -299,7 +293,7 @@ async function checkCompletedGrid(){
   }catch(error){status.textContent=error.message==="Log in before submitting a completed grid."?"Grid complete! Log in to check and save it globally.":error.message;}
 }
 window.addEventListener("kanoodle-account-ready",()=>{if(Object.keys(placements).length===12)checkCompletedGrid();});
-function endDrag(e){if(!drag)return;const a=drag,m=boardMetrics();finishDrag();drag=null;if(!m){if(a.previous)placements[a.id]=a.previous;buildTray();drawBoard();return}const grabX=a.grabRatioX*m.cell,grabY=a.grabRatioY*m.cell,topLeftX=e.clientX-grabX-a.offset[0]*m.step,topLeftY=e.clientY-grabY-a.offset[1]*m.step,col=Math.round((topLeftX-m.left)/m.step),row=Math.round((topLeftY-m.top)/m.step),d=dims(shape(a.id)),cells=shape(a.id).map(([x,y])=>[row+y,col+x]),rect=board.getBoundingClientRect(),inside=e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom;if(!inside){delete placements[a.id];buildTray();drawBoard();status.textContent=pieces[a.id].name+" returned to the tray.";return}const valid=row>=0&&col>=0&&row+d.h<=5&&col+d.w<=11,blocked=cells.some(([r,c])=>Object.entries(placements).some(([id,p])=>id!==a.id&&shape(id).some(([px,py])=>p.r+py===r&&p.c+px===c)));if(!valid||blocked){if(a.previous)placements[a.id]=a.previous;buildTray();drawBoard();status.textContent="That spot is out of bounds or occupied. The piece was returned.";return}placements[a.id]={r:row,c:col};buildTray();drawBoard();status.textContent=pieces[a.id].name+" placed.";if(Object.keys(placements).length===12)checkCompletedGrid();}
+function endDrag(e){if(!drag)return;const a=drag,m=boardMetrics();finishDrag();drag=null;if(!m){if(a.previous)placements[a.id]=a.previous;buildTray();drawBoard();return}const grabX=a.grabRatioX*m.cell,grabY=a.grabRatioY*m.cell,topLeftX=e.clientX-grabX-a.offset[0]*m.step,topLeftY=e.clientY-grabY-a.offset[1]*m.step,col=Math.round((topLeftX-m.left)/m.step),row=Math.round((topLeftY-m.top)/m.step),d=dims(shape(a.id)),cells=shape(a.id).map(([x,y])=>[row+y,col+x]),rect=board.getBoundingClientRect(),inside=e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom;if(!inside){delete placements[a.id];buildTray();drawBoard();status.textContent=pieces[a.id].name+" returned to the tray.";return}const valid=row>=0&&col>=0&&row+d.h<=5&&col+d.w<=11,blocked=cells.some(([r,c])=>Object.entries(placements).some(([id,p])=>id!==a.id&&shape(id).some(([px,py])=>p.r+py===r&&p.c+px===c)));if(!valid||blocked){if(a.previous)placements[a.id]=a.previous;buildTray();drawBoard();status.textContent="That spot is out of bounds or occupied. The piece was returned.";return}placements[a.id]={r:row,c:col};buildTray();drawBoard();playPlacementSound();status.textContent=pieces[a.id].name+" placed.";if(Object.keys(placements).length===12)checkCompletedGrid();}
 document.querySelector("#reset").addEventListener("click",()=>{Object.keys(placements).forEach(id=>delete placements[id]);buildTray();drawBoard();status.textContent="Board cleared. All 12 pieces are back in the tray."});
 buildTray();drawBoard();
 </script>
