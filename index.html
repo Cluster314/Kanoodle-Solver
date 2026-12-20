@@ -33,6 +33,7 @@ main{width:100%;max-width:1200px;min-height:0;flex:1;margin:0 auto;padding:0 10p
 #board{box-shadow:inset 0 2px 4px #0005,0 2px 4px #0003}
 .slot{box-shadow:inset 0 1px 2px #0005}
 .bead{box-shadow:inset 0 1px 2px #ffffff55,inset 0 -2px 3px #0003,0 1px 2px #0004}
+.bead.lime-bead{box-shadow:none}
 button{box-shadow:0 1px 2px #0004}
 
 
@@ -289,7 +290,7 @@ Object.keys(pieces).forEach(id=>{orientations[id]=normalize(pieces[id].cells)});
 function normalize(cells){const minX=Math.min(...cells.map(c=>c[0])),minY=Math.min(...cells.map(c=>c[1]));return cells.map(([x,y])=>[x-minX,y-minY])}
 function shape(id){return orientations[id].map(([x,y])=>[x,y])}
 function dims(cells){return {w:Math.max(...cells.map(c=>c[0]))+1,h:Math.max(...cells.map(c=>c[1]))+1}}
-function makeBead(id){const b=document.createElement("div");b.className="bead";b.style.background=pieces[id].color;return b}
+function makeBead(id){const b=document.createElement("div");b.className="bead"+(id==="G"?" lime-bead":"");b.style.background=pieces[id].color;return b}
 function buildTray(){tray.innerHTML="";Object.keys(pieces).forEach(id=>{const card=document.createElement("div");card.className="piece-card";const name=document.createElement("div");name.className="piece-name";name.textContent="";const el=document.createElement("div");el.className="piece";el.dataset.id=id;renderShape(el,id);el.hidden=!!placements[id]||!!(drag&&drag.id===id);el.addEventListener("pointerdown",startDrag);card.append(name,el);tray.append(card)})}
 function renderShape(el,id){const cells=shape(id),d=dims(cells);el.innerHTML="";el.style.gridTemplateColumns="repeat("+d.w+",var(--cell))";el.style.gridTemplateRows="repeat("+d.h+",var(--cell))";cells.forEach(([x,y])=>{const b=makeBead(id);b.style.gridColumn=x+1;b.style.gridRow=y+1;el.append(b)})}
 function drawBoard(){board.querySelectorAll(".slot").forEach(e=>e.remove());for(let i=0;i<55;i++){const s=document.createElement("div");s.className="slot";board.insertBefore(s,placedLayer)}placedLayer.innerHTML="";Object.keys(placements).forEach(id=>{const p=placements[id],cells=shape(id),d=dims(cells),el=document.createElement("div");el.className="placed-piece";el.dataset.id=id;el.style.left="calc("+p.c+" * (var(--cell) + var(--board-gap)))";el.style.top="calc("+p.r+" * (var(--cell) + var(--board-gap)))";el.style.width="calc("+d.w+" * var(--cell) + "+(d.w-1)+" * var(--board-gap))";el.style.height="calc("+d.h+" * var(--cell) + "+(d.h-1)+" * var(--board-gap))";el.style.display="grid";el.style.gridTemplateColumns="repeat("+d.w+",var(--cell))";el.style.gridTemplateRows="repeat("+d.h+",var(--cell))";el.style.gap="var(--board-gap)";cells.forEach(([x,y])=>{const b=makeBead(id);b.style.gridColumn=x+1;b.style.gridRow=y+1;el.append(b)});el.addEventListener("pointerdown",startDrag);placedLayer.append(el)})}
