@@ -56,6 +56,25 @@ button:hover{background:#303c4b}
 </section>
 </main>
 <div id="drag-ghost"></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDXOF9q4MLVGAIkO0CwM4LqwMjgrC6QGYU",
+  authDomain: "kanoodle-solver.firebaseapp.com",
+  projectId: "kanoodle-solver",
+  storageBucket: "kanoodle-solver.firebasestorage.app",
+  messagingSenderId: "583347667058",
+  appId: "1:583347667058:web:3d8597d4723f6f2b1ec2eb"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+window.kanoodleFirebase = { app, db };
+window.dispatchEvent(new Event("kanoodle-firebase-ready"));
+</script>
 <script>
 const pieces={
 R:{name:"Red",color:"#ef4444",cells:[[1,0],[2,0],[0,1],[1,1],[2,1]]},
