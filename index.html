@@ -433,22 +433,43 @@ L:{name:"Grey",color:"#8a9295",cells:[[1,0],[0,1],[1,1],[2,1],[1,2]]}
 };
 const board=document.querySelector("#board"),tray=document.querySelector("#tray"),status=document.querySelector("#status"),ghost=document.querySelector("#drag-ghost");
 const placementAudioContext=new (window.AudioContext||window.webkitAudioContext)();
-let challengeTickingBuffer=null,challengeTickingSource=null,challengeTickingGain=null;
-fetch("./ticking.mp3").then(response=>response.arrayBuffer()).then(data=>placementAudioContext.decodeAudioData(data)).then(buffer=>{challengeTickingBuffer=buffer}).catch(()=>{});
+let challengeTickingBuffer=null,challengeTickingSource=null,challengeTickingGain=null,challengeTickingWanted=false,challengeTickingLoopStart=0,challengeTickingLoopEnd=0;
+fetch("./ticking.mp3").then(response=>response.arrayBuffer()).then(data=>placementAudioContext.decodeAudioData(data)).then(buffer=>{
+  challengeTickingBuffer=buffer;
+  let first=buffer.length,last=-1;
+  for(let channel=0;channel<buffer.numberOfChannels;channel++){
+    const samples=buffer.getChannelData(channel);
+    for(let i=0;i<samples.length;i++){
+      if(Math.abs(samples[i])>.008){if(i<first)first=i;if(i>last)last=i;}
+    }
+  }
+  if(last>=first){
+    challengeTickingLoopStart=Math.max(0,first/buffer.sampleRate-.003);
+    challengeTickingLoopEnd=Math.min(buffer.duration,(last+1)/buffer.sampleRate+.012);
+  }else{
+    challengeTickingLoopStart=0;
+    challengeTickingLoopEnd=buffer.duration;
+  }
+  if(challengeTickingWanted&&challengeActive)startChallengeTicking();
+}).catch(()=>{});
 function startChallengeTicking(){
-  if(!challengeTickingBuffer)return;
+  challengeTickingWanted=true;
+  if(!challengeTickingBuffer||!challengeActive)return;
   if(placementAudioContext.state==="suspended")placementAudioContext.resume();
-  stopChallengeTicking();
+  if(challengeTickingSource)return;
   challengeTickingSource=placementAudioContext.createBufferSource();
   challengeTickingGain=placementAudioContext.createGain();
   challengeTickingSource.buffer=challengeTickingBuffer;
   challengeTickingSource.loop=true;
+  challengeTickingSource.loopStart=challengeTickingLoopStart;
+  challengeTickingSource.loopEnd=challengeTickingLoopEnd;
   challengeTickingGain.gain.value=.35;
   challengeTickingSource.connect(challengeTickingGain);
   challengeTickingGain.connect(placementAudioContext.destination);
-  challengeTickingSource.start();
+  challengeTickingSource.start(0,challengeTickingLoopStart);
 }
 function stopChallengeTicking(){
+  challengeTickingWanted=false;
   if(challengeTickingSource){
     try{challengeTickingSource.stop()}catch(e){}
     challengeTickingSource.disconnect();
