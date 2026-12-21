@@ -347,7 +347,7 @@ for(const [id,p] of Object.entries(placements)){const item=all.find(q=>q.id===id
 let nodes=0;const memo=new Set(),deadline=performance.now()+2200;function dfs(occupied,used,chosen){if(occupied===((1n<<55n)-1n))return chosen.slice();if(++nodes>180000||performance.now()>deadline)return null;const key=occupied.toString()+":"+used;if(memo.has(key))return null;let best=null,bestOptions=null;for(let i=0;i<55;i++){if(occupied&(1n<<BigInt(i)))continue;const opts=byCell[i].filter(p=>!(used&(1<<ids.indexOf(p.id)))&&(p.mask&occupied)===0n);if(!opts.length){memo.add(key);return null}if(!bestOptions||opts.length<bestOptions.length){best=i;bestOptions=opts;if(opts.length===1)break}}if(!bestOptions)return null;if(randomize)bestOptions.sort(()=>Math.random()-.5);for(const p of bestOptions){const result=dfs(occupied|p.mask,used|(1<<ids.indexOf(p.id)),chosen.concat(p));if(result)return result}memo.add(key);return null}return dfs(occupiedFixed,ids.reduce((m,id)=>m|(usedFixed.has(id)?1<<ids.indexOf(id):0),0),[])}
 function clearBoard(){solverPlan=null;Object.keys(placements).forEach(id=>delete placements[id]);Object.keys(pieces).forEach(id=>orientations[id]=normalize(pieces[id].cells));buildTray();drawBoard()}
 function solvePuzzle(){if(Object.keys(placements).length===0||Object.keys(placements).length===12){status.textContent="Add some pieces first. Solve works on a partially filled board.";return}status.textContent="Scanning the board and finding a solution…";const solution=findSolution(false);if(!solution){status.textContent="I couldn't find a completion for this arrangement. Try moving a piece.";return}for(const p of solution)orientations[p.id]=p.cells.map(v=>v.slice());const fixed=new Set(Object.keys(placements));solverPlan=solution.filter(p=>!fixed.has(p.id));solverPlan.sort((a,b)=>{const score=p=>{let n=0;for(const [id,q] of Object.entries(placements))for(const [x,y] of shape(id))for(const [u,v] of p.cells)if(Math.abs((q.c+x)-(p.c+u))+Math.abs((q.r+y)-(p.r+v))===1)n++;return n};return score(b)-score(a)});document.querySelector(".hover-tools").hidden=true;buildTray();drawBoard();status.textContent="Follow the faded piece. Drag it into its highlighted spot; the next piece appears after each placement."}
-function generatePuzzle(){status.textContent="Generating a new puzzle…";clearBoard();const solution=findSolution(true);if(!solution){status.textContent="Couldn't generate a puzzle this time. Try again.";return}solution.forEach(p=>orientations[p.id]=p.cells.map(v=>v.slice()));const count=3+Math.floor(Math.random()*2),chosen=solution.slice().sort(()=>Math.random()-.5).slice(0,count);chosen.forEach(p=>placements[p.id]={r:p.r,c:p.c});solverPlan=null;document.querySelector(".hover-tools").hidden=false;buildTray();drawBoard();status.textContent="New puzzle generated! Fill in the remaining pieces."}
+function generatePuzzle(){status.textContent="Generating a new puzzle…";clearBoard();const solution=findSolution(true);if(!solution){status.textContent="Couldn't generate a puzzle this time. Try again.";return}solution.forEach(p=>orientations[p.id]=p.cells.map(v=>v.slice()));const count=7+Math.floor(Math.random()*2),chosen=solution.slice().sort(()=>Math.random()-.5).slice(0,count);chosen.forEach(p=>placements[p.id]={r:p.r,c:p.c});solverPlan=null;document.querySelector(".hover-tools").hidden=false;buildTray();drawBoard();status.textContent="New puzzle generated! Fill in the remaining pieces."}
 function updateChallengeTimer(){const s=Math.floor((Date.now()-challengeStartedAt)/1000);document.querySelector("#challenge-timer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 async function loadHtml2Canvas(){if(window.html2canvas)return;const urls=['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'];for(const src of urls){try{await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Recorder library failed to load'))};document.head.append(script)});if(window.html2canvas)return}catch(e){}}throw new Error('Could not load the website recorder. Check your internet connection and try again.')}
 async function captureWebsiteFrame(){const scale=Math.min(window.devicePixelRatio||1,1.5);return await window.html2canvas(document.body,{backgroundColor:null,scale,useCORS:true,logging:false,width:window.innerWidth,height:window.innerHeight,windowWidth:window.innerWidth,windowHeight:window.innerHeight,scrollX:0,scrollY:0});}
@@ -366,17 +366,14 @@ async function startChallenge(){
   }
   const startButton=document.querySelector('#challenge-start');
   startButton.disabled=true;
-  status.textContent='Starting challenge and preparing website recorder…';
-  document.body.classList.add('challenge-mode');
-  document.querySelector('#challenge-timer').hidden=false;
-  document.querySelector('#challenge-cancel').hidden=false;
-  clearBoard();
-  challengeActive=true;
-  challengeStartedAt=Date.now();
-  challengeTimer=setInterval(updateChallengeTimer,250);
-  updateChallengeTimer();
+  status.textContent='Preparing the website recorder…';
   try{
     await loadHtml2Canvas();
+    clearBoard();
+    document.body.classList.add('challenge-mode');
+    document.querySelector('#challenge-timer').hidden=false;
+    document.querySelector('#challenge-cancel').hidden=false;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     challengeVideoCanvas=document.createElement('canvas');
     const firstFrame=await captureWebsiteFrame();
     challengeVideoCanvas.width=firstFrame.width;
@@ -402,6 +399,10 @@ async function startChallenge(){
       challengeStream=null;challengeRecorder=null;challengeVideoCanvas=null;
     };
     challengeRecorder.start(500);
+    challengeActive=true;
+    challengeStartedAt=Date.now();
+    challengeTimer=setInterval(updateChallengeTimer,250);
+    updateChallengeTimer();
     challengeCaptureRunning=true;
     websiteCaptureLoop();
     status.textContent='Challenge started! This website is being recorded.';
@@ -413,7 +414,7 @@ async function startChallenge(){
     document.querySelector('#challenge-timer').hidden=true;
     document.querySelector('#challenge-cancel').hidden=true;
     challengeStream?.getTracks().forEach(t=>t.stop());
-    challengeStream=null;challengeVideoCanvas=null;
+    challengeStream=null;challengeVideoCanvas=null;challengeRecorder=null;
     status.textContent='Recording could not start: '+(e?.message||'unknown error');
   }finally{
     startButton.disabled=false;
