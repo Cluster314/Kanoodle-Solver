@@ -47,7 +47,7 @@ button:hover{background:#303c4b}
 .guide-piece{position:absolute;pointer-events:none;display:grid;gap:var(--board-gap);opacity:.34;filter:drop-shadow(0 0 5px #ffffff55);z-index:2}
 .guide-piece .bead{box-shadow:0 0 0 2px #ffffff66,inset 0 1px 2px #ffffff88}
 #challenge-timer{font-variant-numeric:tabular-nums;font-weight:700;color:#6ee7b7;font-size:13px}
-body.challenge-mode .hover-tools,body.challenge-mode #account-button,body.challenge-mode #actions button:not(#challenge-cancel){display:none!important};body.challenge-mode #actions button:not(#challenge-cancel){visibility:hidden!important;pointer-events:none!important}
+body.challenge-mode #account-button,body.challenge-mode #actions button:not(#challenge-cancel){display:none!important};body.challenge-mode #actions button:not(#challenge-cancel){visibility:hidden!important;pointer-events:none!important}
 body.challenge-mode #challenge-cancel{display:inline-block!important}
 body.challenge-mode #challenge-timer{display:inline-block!important}
 .board-wrap{transform:translateY(-8px)}
@@ -400,6 +400,7 @@ async function startChallenge(){
   try{
     await loadHtml2Canvas();
     clearBoard();
+    document.querySelector(".hover-tools").hidden=false;
     document.body.classList.add('challenge-mode');
     document.querySelector('#challenge-timer').hidden=false;
     document.querySelector('#challenge-cancel').hidden=false;
