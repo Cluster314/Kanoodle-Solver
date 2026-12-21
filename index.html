@@ -87,6 +87,8 @@ body.challenge-mode #challenge-timer{display:inline-block!important}
     <p class="account-note">Sign in with your email and password. Your email is private and is never shown to other players.</p>
     <div class="account-tabs"><button id="login-tab" class="selected" type="button">Log in</button><button id="signup-tab" type="button">Create account</button></div>
     <form id="account-form">
+      <label id="username-label" for="account-username" hidden>Username</label>
+      <input id="account-username" type="text" autocomplete="username" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]+" placeholder="3–16 letters, numbers or _" hidden>
       <label for="account-email">Email address</label>
       <input id="account-email" type="email" autocomplete="email" required placeholder="you@example.com">
       <label for="account-password">Password</label>
@@ -125,7 +127,7 @@ body.challenge-mode #challenge-timer{display:inline-block!important}
 <div id="drag-ghost"></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getFirestore, doc, runTransaction, serverTimestamp, collection, getDocs, query, limit } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -144,6 +146,8 @@ const modal = document.querySelector("#account-modal");
 const accountButton = document.querySelector("#account-button");
 const accountForm = document.querySelector("#account-form");
 const emailInput = document.querySelector("#account-email");
+const usernameInput = document.querySelector("#account-username");
+const usernameLabel = document.querySelector("#username-label");
 const passwordInput = document.querySelector("#account-password");
 const accountMessage = document.querySelector("#account-message");
 const submitButton = document.querySelector("#account-submit");
@@ -163,6 +167,8 @@ function openAccount(mode="login") {
   document.querySelector("#login-tab").classList.toggle("selected", mode==="login");
   document.querySelector("#signup-tab").classList.toggle("selected", mode==="signup");
   submitButton.textContent = mode==="login" ? "Log in" : "Create account";
+  usernameInput.hidden = usernameLabel.hidden = mode!=="signup";
+  usernameInput.required = mode==="signup";
   passwordInput.autocomplete = mode==="login" ? "current-password" : "new-password";
   showMessage("");
   modal.hidden = false;
@@ -204,6 +210,11 @@ accountForm.addEventListener("submit", async event => {
   event.preventDefault();
   const email = emailInput.value.trim();
   const password = passwordInput.value;
+  const username = usernameInput.value.trim();
+  if (accountMode==="signup" && !/^[A-Za-z0-9_]{3,16}$/.test(username)) {
+    showMessage("Choose a username with 3–16 letters, numbers or underscores.");
+    return;
+  }
   if (password.length < 8) {
     showMessage("Your password must be at least 8 characters.");
     return;
@@ -211,9 +222,15 @@ accountForm.addEventListener("submit", async event => {
   submitButton.disabled = true;
   showMessage(accountMode==="login" ? "Logging in…" : "Creating account…");
   try {
-    if (accountMode==="login") await signInWithEmailAndPassword(auth, email, password);
-    else await createUserWithEmailAndPassword(auth, email, password);
+    if (accountMode==="login") {
+      const credential = await signInWithEmailAndPassword(auth, email, password);
+      if (!credential.user.displayName) await updateProfile(credential.user, {displayName:"Player"+credential.user.uid.slice(0,6)});
+    } else {
+      const credential = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(credential.user, {displayName:username});
+    }
     passwordInput.value = "";
+    usernameInput.value = "";
     showMessage(accountMode==="login" ? "Logged in!" : "Account created!", true);
     window.dispatchEvent(new Event("kanoodle-account-ready"));
     setTimeout(() => modal.hidden=true, 650);
@@ -227,6 +244,7 @@ accountForm.addEventListener("submit", async event => {
 onAuthStateChanged(auth, user => {
   currentUser = user;
   updateAccountButton();
+  if (user && !user.displayName) updateProfile(user, {displayName:"Player"+user.uid.slice(0,6)}).catch(error=>console.warn("Could not assign username:",error));
   window.dispatchEvent(new Event("kanoodle-auth-changed"));
 });
 
@@ -268,6 +286,7 @@ async function submitCompletedGrid(value) {
       layout,
       fingerprint:id,
       playerId:auth.currentUser.uid,
+      playerName:auth.currentUser.displayName || ("Player"+auth.currentUser.uid.slice(0,6)),
       completedAt:serverTimestamp()
     });
     return {accepted:true, type:"new"};
@@ -330,9 +349,10 @@ function renderPuzzleCards(docs){
     const name=document.createElement("span");name.textContent="Grid #"+(visible.length-index);
     const date=document.createElement("span");date.className="puzzle-card-date";const stamp=data.completedAt?.toDate?.();date.textContent=stamp?stamp.toLocaleDateString():"Recently";
     top.append(name,date);
+    const author=document.createElement("span");author.className="puzzle-card-date";author.textContent="Made by "+(data.playerName || (data.playerId===auth.currentUser?.uid ? auth.currentUser.displayName : null) || (data.playerId ? "Player"+data.playerId.slice(0,6) : "Unknown player"));
     const preview=document.createElement("div");preview.className="puzzle-preview";
     for(const id of data.layout){const cell=document.createElement("span");cell.style.background=puzzleColors[id]||"#293342";preview.append(cell);}
-    const download=document.createElement("button");download.type="button";download.className="grid-download";download.textContent="Download PNG";download.addEventListener("click",()=>downloadGridImage(data.layout,visible.length-index));card.append(top,preview,download);puzzleList.append(card);
+    const download=document.createElement("button");download.type="button";download.className="grid-download";download.textContent="Download PNG";download.addEventListener("click",()=>downloadGridImage(data.layout,visible.length-index));card.append(top,author,preview,download);puzzleList.append(card);
   });
 }
 async function openPuzzles(view="mine"){
