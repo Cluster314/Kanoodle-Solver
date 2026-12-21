@@ -380,8 +380,8 @@ function generatePuzzle(){
 }
 function updateChallengeTimer(){const s=Math.floor((Date.now()-challengeStartedAt)/1000);document.querySelector("#challenge-timer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 async function loadHtml2Canvas(){if(window.html2canvas)return;const urls=['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'];for(const src of urls){try{await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Recorder library failed to load'))};document.head.append(script)});if(window.html2canvas)return}catch(e){}}throw new Error('Could not load the website recorder. Check your internet connection and try again.')}
-async function captureWebsiteFrame(){const scale=Math.min(window.devicePixelRatio||1,1.5);return await window.html2canvas(document.body,{backgroundColor:null,scale,useCORS:true,logging:false,width:window.innerWidth,height:window.innerHeight,windowWidth:window.innerWidth,windowHeight:window.innerHeight,scrollX:0,scrollY:0});}
-async function websiteCaptureLoop(){while(challengeCaptureRunning){try{const frame=await captureWebsiteFrame();if(challengeVideoCanvas){const ctx=challengeVideoCanvas.getContext('2d');if(challengeVideoCanvas.width!==frame.width||challengeVideoCanvas.height!==frame.height){challengeVideoCanvas.width=frame.width;challengeVideoCanvas.height=frame.height}ctx.clearRect(0,0,challengeVideoCanvas.width,challengeVideoCanvas.height);ctx.drawImage(frame,0,0)}}catch(e){console.warn('Website capture frame failed',e)}await new Promise(resolve=>setTimeout(resolve,180));}}
+async function captureWebsiteFrame(){const scale=Math.min(window.devicePixelRatio||1,1)*.8;return await window.html2canvas(document.body,{backgroundColor:null,scale,useCORS:true,logging:false,width:window.innerWidth,height:window.innerHeight,windowWidth:window.innerWidth,windowHeight:window.innerHeight,scrollX:0,scrollY:0});}
+async function websiteCaptureLoop(){while(challengeCaptureRunning){try{const frame=await captureWebsiteFrame();if(challengeVideoCanvas){const ctx=challengeVideoCanvas.getContext('2d',{alpha:false,desynchronized:true});if(challengeVideoCanvas.width!==frame.width||challengeVideoCanvas.height!==frame.height){challengeVideoCanvas.width=frame.width;challengeVideoCanvas.height=frame.height}ctx.fillStyle='#101318';ctx.fillRect(0,0,challengeVideoCanvas.width,challengeVideoCanvas.height);ctx.drawImage(frame,0,0)}}catch(e){console.warn('Website capture frame failed',e)}await new Promise(resolve=>setTimeout(resolve,450));}}
 function stopWebsiteRecording(download){challengeDownload=!!download;challengeCaptureRunning=false;if(challengeRecorder&&challengeRecorder.state!=='inactive')challengeRecorder.stop();else{challengeStream?.getTracks().forEach(t=>t.stop());challengeStream=null;challengeRecorder=null}}
 async function startChallenge(){
   if(challengeActive)return;
@@ -409,10 +409,10 @@ async function startChallenge(){
     const firstFrame=await captureWebsiteFrame();
     challengeVideoCanvas.width=firstFrame.width;
     challengeVideoCanvas.height=firstFrame.height;
-    const context=challengeVideoCanvas.getContext('2d');
+    const context=challengeVideoCanvas.getContext('2d',{alpha:false,desynchronized:true});
     if(!context)throw new Error('Could not create the recording canvas.');
-    context.drawImage(firstFrame,0,0);
-    challengeStream=challengeVideoCanvas.captureStream(10);
+    context.fillStyle='#101318';context.fillRect(0,0,challengeVideoCanvas.width,challengeVideoCanvas.height);context.drawImage(firstFrame,0,0);
+    challengeStream=challengeVideoCanvas.captureStream(5);
     challengeChunks=[];
     const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';
     challengeRecorder=new MediaRecorder(challengeStream,{mimeType:mime});
