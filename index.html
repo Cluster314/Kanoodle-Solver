@@ -362,7 +362,7 @@ const puzzleList=document.querySelector("#puzzle-list");
 const puzzleModalStatus=document.querySelector("#puzzle-modal-status");
 let puzzleView="mine";
 let cachedPuzzleDocs=null;
-const puzzleColors={A:"#ff4b20",B:"#e71925",C:"rgb(12, 28, 125)",D:"#f5b5b8",E:"#0a5726",F:"#f0f0eb",G:"#55c9df",H:"#e72a9b",I:"#f9d323",J:"#4f2686",K:"#36d936",L:"#8a9295"};
+const puzzleColors={A:"#ff4b20",B:"#e71925",C:"rgb(12, 28, 125)",D:"#f5b5b8",E:"#0a5726",F:"#f0f0eb",G:"#81cee6",H:"#e72a9b",I:"#f9d323",J:"#4f2686",K:"#36d936",L:"#8a9295"};
 const completePieceCounts={A:4,B:5,C:5,D:5,E:5,F:3,G:5,H:5,I:5,J:4,K:4,L:5};
 function isCompleteGridLayout(layout){
   if(typeof layout!=="string"||layout.length!==55||!/^[ABCDEFGHIJKL]{55}$/.test(layout))return false;
@@ -437,7 +437,7 @@ C:{name:"Dark Blue",color:"rgb(12, 28, 125)",cells:[[0,0],[0,1],[0,2],[0,3],[1,3
 D:{name:"Light Pink",color:"#f5b5b8",cells:[[0,0],[0,1],[0,2],[0,3],[1,1]]},
 E:{name:"Dark Green",color:"#0a5726",cells:[[0,0],[0,1],[1,1],[1,2],[1,3]]},
 F:{name:"White",color:"#f0f0eb",cells:[[0,0],[0,1],[1,1]]},
-G:{name:"Light Blue",color:"#55c9df",cells:[[0,0],[0,1],[0,2],[1,2],[2,2]]},
+G:{name:"Light Blue",color:"#81cee6",cells:[[0,0],[0,1],[0,2],[1,2],[2,2]]},
 H:{name:"Hot Pink / Magenta",color:"#e72a9b",cells:[[0,0],[1,0],[1,1],[2,1],[2,2]]},
 I:{name:"Yellow",color:"#f9d323",cells:[[0,0],[2,0],[0,1],[1,1],[2,1]]},
 J:{name:"Purple",color:"#4f2686",cells:[[0,0],[1,0],[2,0],[3,0]]},
