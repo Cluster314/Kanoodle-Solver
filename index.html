@@ -76,10 +76,15 @@ body.challenge-mode #challenge-cancel{display:inline-block!important}
 body.challenge-mode #challenge-timer{display:inline-block!important}
 @media(max-width:520px){:root{--cell:clamp(16px,min(3.5vw,5.2vh),26px);--board-pad:5px;--board-gap:2px}header{padding:6px 8px 3px}header p{font-size:10px}.hover-tools{width:calc(100% - 12px);gap:5px;margin:4px auto 6px}.hover-zone{min-height:56px;padding:6px}.hover-zone strong{font-size:12px}.hover-zone span{font-size:9px}main{padding:0 5px 5px;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:5px}.panel{padding:6px;border-radius:10px}.panel-heading{margin-bottom:4px}h2{font-size:11px}.hint{font-size:8px}#tray{gap:5px;padding:3px 1px}.piece{padding:1px}.actions{margin-top:4px}button{padding:5px 8px;font-size:10px}}
 @media(max-height:520px){header{padding:3px 8px 1px}header p{display:none}.hover-tools{margin:2px auto 4px}.hover-zone{min-height:48px;padding:5px}.hover-zone strong{font-size:12px}.hover-zone span{font-size:9px}main{padding-bottom:4px}.panel{padding:5px}.panel-heading{margin-bottom:3px}#status{min-height:12px;margin-top:2px}.actions{margin-top:3px}}
+
+.settings-modal{position:relative;width:min(390px,100%);background:#1a222d;border:1px solid #465365;border-radius:16px;padding:24px;box-shadow:0 20px 70px #0009}.settings-modal h2{font-size:21px;margin:0 0 18px}.settings-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid #344152;font-size:13px}.settings-row select{background:#101720;color:white;border:1px solid #465365;border-radius:8px;padding:8px;font:inherit}.settings-row input{width:18px;height:18px;accent-color:#25b997}
+.bead{position:relative}.bead::after{content:attr(data-letter);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:calc(var(--cell)*.48);font-weight:900;line-height:1;text-shadow:0 1px 2px #000b;opacity:0;pointer-events:none}body.show-bead-letters .bead::after{opacity:1}
+body.light-theme{--bg:#e9edf2;--panel:#fff;--line:#c7d0da;--text:#18212b;--muted:#596777;color-scheme:light;background:radial-gradient(ellipse at 50% -20%,#d3e2ee 0,transparent 55%),var(--bg);color:var(--text)}
+body.light-theme .panel{background:rgba(255,255,255,.94);border-color:var(--line)}body.light-theme #board{background:#d8dee6;border-color:#aab5c2}body.light-theme .slot{background:#eef1f5;border-color:#c5ced8}body.light-theme .hover-zone{background:#f5f7fa;border-color:#aab5c2}body.light-theme .hover-zone span{color:#596777}body.light-theme button{background:#e4e9ef;color:#18212b;border-color:#c0cad5}body.light-theme button:hover{background:#d5dde6}body.light-theme .settings-modal{background:#fff;color:#18212b;border-color:#c7d0da}body.light-theme .settings-row{border-color:#d8dee6}body.light-theme .settings-row select{background:#f5f7fa;color:#18212b;border-color:#c0cad5}
 </style>
 </head>
 <body>
-<header><div class="topbar"><div><h1>Kanoodle-Solver</h1><p>Build a board by dragging the original 12 pieces into place.</p></div><div class="top-actions"><button id="puzzles-button" type="button">Grids</button><button id="account-button" type="button">Log in</button></div></div></header>
+<header><div class="topbar"><div><h1>Kanoodle-Solver</h1><p>Build a board by dragging the original 12 pieces into place.</p></div><div class="top-actions"><button id="puzzles-button" type="button">Grids</button><button id="settings-button" type="button">Settings</button><button id="account-button" type="button">Log in</button></div></div></header>
 <div id="account-modal" class="modal-backdrop" hidden>
   <section class="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-title">
     <button id="account-close" class="modal-close" type="button" aria-label="Close">×</button>
@@ -106,6 +111,14 @@ body.challenge-mode #challenge-timer{display:inline-block!important}
     <div class="puzzle-tabs"><button id="your-puzzles-tab" class="selected" type="button">Your Grids</button><button id="history-tab" type="button">History</button></div>
     <div id="puzzle-list" class="puzzle-list"></div>
     <p id="puzzle-modal-status" class="puzzle-modal-status" role="status" aria-live="polite"></p>
+  </section>
+</div>
+<div id="settings-modal" class="modal-backdrop" hidden>
+  <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <button id="settings-close" class="modal-close" type="button" aria-label="Close">×</button>
+    <h2 id="settings-title">Settings</h2>
+    <label class="settings-row" for="theme-select"><span>Theme</span><select id="theme-select"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+    <label class="settings-row" for="show-letters"><span>Show letters on beads</span><input id="show-letters" type="checkbox"></label>
   </section>
 </div>
 <div class="hover-tools" aria-label="Piece transformation zones">
@@ -501,7 +514,7 @@ Object.keys(pieces).forEach(id=>{orientations[id]=normalize(pieces[id].cells)});
 function normalize(cells){const minX=Math.min(...cells.map(c=>c[0])),minY=Math.min(...cells.map(c=>c[1]));return cells.map(([x,y])=>[x-minX,y-minY])}
 function shape(id){return orientations[id].map(([x,y])=>[x,y])}
 function dims(cells){return {w:Math.max(...cells.map(c=>c[0]))+1,h:Math.max(...cells.map(c=>c[1]))+1}}
-function makeBead(id){const b=document.createElement("div");b.className="bead"+(id==="K"?" lime-bead":"");b.style.background=pieces[id].color;return b}
+function makeBead(id){const b=document.createElement("div");b.className="bead"+(id==="K"?" lime-bead":"");b.dataset.letter=id;b.style.background=pieces[id].color;return b}
 function buildTray(){tray.innerHTML="";Object.keys(pieces).forEach(id=>{const card=document.createElement("div");card.className="piece-card";const name=document.createElement("div");name.className="piece-name";name.textContent="";const el=document.createElement("div");el.className="piece";el.dataset.id=id;renderShape(el,id);el.hidden=!!placements[id]||!!(drag&&drag.id===id);el.addEventListener("pointerdown",startDrag);card.append(name,el);tray.append(card)})}
 function renderShape(el,id){const cells=shape(id),d=dims(cells);el.innerHTML="";el.style.gridTemplateColumns="repeat("+d.w+",var(--cell))";el.style.gridTemplateRows="repeat("+d.h+",var(--cell))";cells.forEach(([x,y])=>{const b=makeBead(id);b.style.gridColumn=x+1;b.style.gridRow=y+1;el.append(b)})}
 function drawBoard(){board.querySelectorAll(".slot").forEach(e=>e.remove());for(let i=0;i<55;i++){const s=document.createElement("div");s.className="slot";board.insertBefore(s,placedLayer)}placedLayer.innerHTML="";Object.keys(placements).forEach(id=>{const p=placements[id],cells=shape(id),d=dims(cells),el=document.createElement("div");el.className="placed-piece";el.dataset.id=id;el.style.left="calc("+p.c+" * (var(--cell) + var(--board-gap)))";el.style.top="calc("+p.r+" * (var(--cell) + var(--board-gap)))";el.style.width="calc("+d.w+" * var(--cell) + "+(d.w-1)+" * var(--board-gap))";el.style.height="calc("+d.h+" * var(--cell) + "+(d.h-1)+" * var(--board-gap))";el.style.display="grid";el.style.gridTemplateColumns="repeat("+d.w+",var(--cell))";el.style.gridTemplateRows="repeat("+d.h+",var(--cell))";el.style.gap="var(--board-gap)";cells.forEach(([x,y])=>{const b=makeBead(id);b.style.gridColumn=x+1;b.style.gridRow=y+1;el.append(b)});el.addEventListener("pointerdown",startDrag);placedLayer.append(el)});if(solverPlan&&solverPlan.length){const p=solverPlan[0],cells=p.cells,d=dims(cells),el=document.createElement("div");el.className="guide-piece";el.style.left="calc("+p.c+" * (var(--cell) + var(--board-gap)))";el.style.top="calc("+p.r+" * (var(--cell) + var(--board-gap)))";el.style.gridTemplateColumns="repeat("+d.w+",var(--cell))";el.style.gridTemplateRows="repeat("+d.h+",var(--cell))";cells.forEach(([x,y])=>{const b=makeBead(p.id);b.style.gridColumn=x+1;b.style.gridRow=y+1;el.append(b)});placedLayer.append(el)}}
@@ -649,6 +662,17 @@ document.querySelector("#generate-puzzle").addEventListener("click",generatePuzz
 document.querySelector("#challenge-start").addEventListener("click",startChallenge);
 document.querySelector("#challenge-cancel").addEventListener("click",cancelChallenge);
 
+
+const settingsModal=document.querySelector("#settings-modal");
+const themeSelect=document.querySelector("#theme-select");
+const showLetters=document.querySelector("#show-letters");
+function applySettings(){document.body.classList.toggle("light-theme",themeSelect.value==="light");document.body.classList.toggle("show-bead-letters",showLetters.checked);try{localStorage.setItem("kanoodle-theme",themeSelect.value);localStorage.setItem("kanoodle-show-letters",String(showLetters.checked))}catch(e){}}
+try{themeSelect.value=localStorage.getItem("kanoodle-theme")||"dark";showLetters.checked=localStorage.getItem("kanoodle-show-letters")==="true"}catch(e){}
+applySettings();
+document.querySelector("#settings-button").addEventListener("click",()=>{settingsModal.hidden=false});
+document.querySelector("#settings-close").addEventListener("click",()=>settingsModal.hidden=true);
+settingsModal.addEventListener("click",e=>{if(e.target===settingsModal)settingsModal.hidden=true});
+themeSelect.addEventListener("change",applySettings);showLetters.addEventListener("change",applySettings);
 buildTray();drawBoard();
 </script>
 </body>
