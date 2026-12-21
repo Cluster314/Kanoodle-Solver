@@ -316,7 +316,7 @@ async function openPuzzles(view="mine"){
   document.querySelector("#history-tab").classList.toggle("selected",view==="history");
   puzzlesModal.hidden=false;
   puzzleList.innerHTML='<div class="puzzle-empty">Loading puzzles…</div>';
-  if(!auth.currentUser){puzzleList.innerHTML='<div class="puzzle-empty">Log in to view your puzzles and the shared History.</div>';puzzleModalStatus.textContent="";return;}
+  if(!auth.currentUser&&puzzleView==="mine"){puzzleList.innerHTML='<div class="puzzle-empty">Log in to view your personal puzzles. The shared History is open to everyone.</div>';puzzleModalStatus.textContent="";return;}
   try{
     const snapshot=await getDocs(query(collection(db,"completedGrids"),limit(500)));
     cachedPuzzleDocs=snapshot.docs;
@@ -327,8 +327,8 @@ async function openPuzzles(view="mine"){
 document.querySelector("#puzzles-button").addEventListener("click",()=>openPuzzles("mine"));
 document.querySelector("#puzzles-close").addEventListener("click",()=>puzzlesModal.hidden=true);
 puzzlesModal.addEventListener("click",event=>{if(event.target===puzzlesModal)puzzlesModal.hidden=true;});
-document.querySelector("#your-puzzles-tab").addEventListener("click",()=>{if(cachedPuzzleDocs){puzzleView="mine";document.querySelector("#your-puzzles-tab").classList.add("selected");document.querySelector("#history-tab").classList.remove("selected");renderPuzzleCards(cachedPuzzleDocs);puzzleModalStatus.textContent="Your completed puzzles · "+cachedPuzzleDocs.filter(item=>item.data().playerId===auth.currentUser?.uid).length+" puzzles";}else openPuzzles("mine");});
-document.querySelector("#history-tab").addEventListener("click",()=>{if(cachedPuzzleDocs){puzzleView="history";document.querySelector("#history-tab").classList.add("selected");document.querySelector("#your-puzzles-tab").classList.remove("selected");renderPuzzleCards(cachedPuzzleDocs);puzzleModalStatus.textContent="Shared History · "+cachedPuzzleDocs.length+" puzzles";}else openPuzzles("history");});
+document.querySelector("#your-puzzles-tab").addEventListener("click",()=>openPuzzles("mine"));
+document.querySelector("#history-tab").addEventListener("click",()=>openPuzzles("history"));
 window.addEventListener("kanoodle-auth-changed",()=>{cachedPuzzleDocs=null;if(!puzzlesModal.hidden)openPuzzles(puzzleView);});
 window.kanoodleCloud = {submitCompletedGrid,findClosestGrid,isSignedIn:()=>!!auth.currentUser};
 window.dispatchEvent(new Event("kanoodle-cloud-ready"));
