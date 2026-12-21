@@ -174,9 +174,9 @@ function openAccount(mode="login") {
   emailInput.required = mode!=="profile";
   passwordInput.required = mode!=="profile";
   usernameInput.value = mode==="profile" ? (currentUser?.displayName || "") : "";
-  emailInput.closest("label").hidden = mode==="profile";
+  document.querySelector('label[for="account-email"]').hidden = mode==="profile";
   emailInput.hidden = mode==="profile";
-  passwordInput.closest("label").hidden = mode==="profile";
+  document.querySelector('label[for="account-password"]').hidden = mode==="profile";
   passwordInput.hidden = mode==="profile";
   document.querySelector("#account-tabs").hidden = mode==="profile";
   document.querySelector("#account-logout").hidden = mode!=="profile";
