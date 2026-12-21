@@ -47,7 +47,8 @@ main{width:100%;max-width:1200px;min-height:0;flex:1;margin:0 auto;padding:0 10p
 .panel{box-shadow:0 2px 6px #0003}
 #board{box-shadow:inset 0 2px 4px #0005,0 2px 4px #0003}
 .slot{box-shadow:inset 0 1px 2px #0005}
-.bead{box-shadow:inset 0 1px 2px #ffffff55,inset 0 -3px 3px #0007}
+.bead{box-shadow:inset 2px 2px 3px #ffffff66,inset -1px -3px 3px #0007}
+.bead::before{content:"";position:absolute;top:15%;left:16%;width:27%;height:27%;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffffffdd 0%,#ffffff88 38%,#ffffff00 78%);filter:blur(1.4px);pointer-events:none;z-index:2}
 button{box-shadow:0 1px 2px #0004}
 
 
@@ -60,7 +61,7 @@ button:hover{background:#303c4b}
 .actions{flex-wrap:wrap;align-items:center}
 .actions button{font-size:10px}
 .guide-piece{position:absolute;pointer-events:none;display:grid;gap:var(--board-gap);opacity:.34;filter:drop-shadow(0 0 5px #ffffff55);z-index:2}
-.guide-piece .bead{box-shadow:0 0 0 2px #ffffff66,inset 0 1px 2px #ffffff88,inset 0 -3px 3px #0007}
+.guide-piece .bead{box-shadow:0 0 0 2px #ffffff66,inset 2px 2px 3px #ffffff88,inset -1px -3px 3px #0007}
 #challenge-timer{font-variant-numeric:tabular-nums;font-weight:700;color:#6ee7b7;font-size:13px}
 body.challenge-mode #account-button,body.challenge-mode #actions button:not(#challenge-cancel){display:none!important};body.challenge-mode #actions button:not(#challenge-cancel){visibility:hidden!important;pointer-events:none!important}
 body.challenge-mode #challenge-cancel{display:inline-block!important}
