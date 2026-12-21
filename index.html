@@ -302,7 +302,7 @@ function playPlacementSound(){
   source.start(placementAudioContext.currentTime);
 }
 const placedLayer=document.createElement("div");placedLayer.id="placed-layer";board.append(placedLayer);
-const orientations={},placements={};let drag=null,hoverTimer=null,solverPlan=null,challengeActive=false,challengeStartedAt=0,challengeTimer=null,challengeRecorder=null,challengeStream=null,challengeChunks=[],challengeDownload=false,challengeCaptureRunning=false,challengeVideoCanvas=null;
+const orientations={},placements={};let drag=null,hoverTimer=null,solverPlan=null,challengeActive=false,challengeStartedAt=0,challengeTimer=null,challengeRecorder=null,challengeStream=null,challengeChunks=[],challengeDownload=false;
 Object.keys(pieces).forEach(id=>{orientations[id]=normalize(pieces[id].cells)});
 function normalize(cells){const minX=Math.min(...cells.map(c=>c[0])),minY=Math.min(...cells.map(c=>c[1]));return cells.map(([x,y])=>[x-minX,y-minY])}
 function shape(id){return orientations[id].map(([x,y])=>[x,y])}
@@ -379,10 +379,7 @@ function generatePuzzle(){
   status.textContent=accepted?"New puzzle checked! It has a valid solution. Fill in the remaining pieces.":"Could not find a verified puzzle this time. Please generate another.";
 }
 function updateChallengeTimer(){const s=Math.floor((Date.now()-challengeStartedAt)/1000);document.querySelector("#challenge-timer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
-async function loadHtml2Canvas(){if(window.html2canvas)return;const urls=['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'];for(const src of urls){try{await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Recorder library failed to load'))};document.head.append(script)});if(window.html2canvas)return}catch(e){}}throw new Error('Could not load the website recorder. Check your internet connection and try again.')}
-async function captureWebsiteFrame(){const scale=Math.min(window.devicePixelRatio||1,1)*.8;return await window.html2canvas(document.body,{backgroundColor:null,scale,useCORS:true,logging:false,width:window.innerWidth,height:window.innerHeight,windowWidth:window.innerWidth,windowHeight:window.innerHeight,scrollX:0,scrollY:0});}
-async function websiteCaptureLoop(){while(challengeCaptureRunning){try{const frame=await captureWebsiteFrame();if(challengeVideoCanvas){const ctx=challengeVideoCanvas.getContext('2d',{alpha:false,desynchronized:true});if(challengeVideoCanvas.width!==frame.width||challengeVideoCanvas.height!==frame.height){challengeVideoCanvas.width=frame.width;challengeVideoCanvas.height=frame.height}ctx.fillStyle='#101318';ctx.fillRect(0,0,challengeVideoCanvas.width,challengeVideoCanvas.height);ctx.drawImage(frame,0,0)}}catch(e){console.warn('Website capture frame failed',e)}await new Promise(resolve=>setTimeout(resolve,450));}}
-function stopWebsiteRecording(download){challengeDownload=!!download;challengeCaptureRunning=false;if(challengeRecorder&&challengeRecorder.state!=='inactive')challengeRecorder.stop();else{challengeStream?.getTracks().forEach(t=>t.stop());challengeStream=null;challengeRecorder=null}}
+function stopWebsiteRecording(download){challengeDownload=!!download;if(challengeRecorder&&challengeRecorder.state!=='inactive')challengeRecorder.stop();else{challengeStream?.getTracks().forEach(t=>t.stop());challengeStream=null;challengeRecorder=null}}
 async function startChallenge(){
   if(challengeActive)return;
   if(!window.kanoodleCloud?.isSignedIn()){
@@ -390,63 +387,70 @@ async function startChallenge(){
     openAccount('login');
     return;
   }
-  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){
-    status.textContent='Website recording is not supported in this browser.';
+  if(!navigator.mediaDevices?.getDisplayMedia||!window.MediaRecorder){
+    status.textContent='Browser tab recording is not supported in this browser.';
     return;
   }
   const startButton=document.querySelector('#challenge-start');
   startButton.disabled=true;
-  status.textContent='Preparing the website recorder…';
+  status.textContent='Choose the Chrome Tab option, then select this Kanoodle Solver tab and click Share.';
+  let captureRequest;
   try{
-    await loadHtml2Canvas();
+    captureRequest=navigator.mediaDevices.getDisplayMedia({
+      video:{frameRate:{ideal:60,max:60}},
+      audio:false,
+      preferCurrentTab:true,
+      selfBrowserSurface:'include',
+      surfaceSwitching:'exclude',
+      systemAudio:'exclude'
+    });
+    challengeStream=await captureRequest;
+    const videoTrack=challengeStream.getVideoTracks()[0];
+    if(!videoTrack)throw new Error('No browser tab video track was selected.');
+    videoTrack.contentHint='motion';
+    videoTrack.addEventListener('ended',()=>{
+      if(challengeActive)cancelChallenge();
+    });
     clearBoard();
     document.querySelector(".hover-tools").hidden=false;
     document.body.classList.add('challenge-mode');
     document.querySelector('#challenge-timer').hidden=false;
     document.querySelector('#challenge-cancel').hidden=false;
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    challengeVideoCanvas=document.createElement('canvas');
-    const firstFrame=await captureWebsiteFrame();
-    challengeVideoCanvas.width=firstFrame.width;
-    challengeVideoCanvas.height=firstFrame.height;
-    const context=challengeVideoCanvas.getContext('2d',{alpha:false,desynchronized:true});
-    if(!context)throw new Error('Could not create the recording canvas.');
-    context.fillStyle='#101318';context.fillRect(0,0,challengeVideoCanvas.width,challengeVideoCanvas.height);context.drawImage(firstFrame,0,0);
-    challengeStream=challengeVideoCanvas.captureStream(5);
+    const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':(MediaRecorder.isTypeSupported('video/webm;codecs=vp8')?'video/webm;codecs=vp8':'video/webm');
     challengeChunks=[];
-    const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';
-    challengeRecorder=new MediaRecorder(challengeStream,{mimeType:mime});
+    challengeRecorder=new MediaRecorder(challengeStream,{mimeType:mime,videoBitsPerSecond:12000000});
     challengeRecorder.ondataavailable=e=>{if(e.data.size)challengeChunks.push(e.data)};
     challengeRecorder.onerror=()=>{status.textContent='The browser stopped the recording unexpectedly.'};
     challengeRecorder.onstop=()=>{
       if(challengeDownload){
         challengeDownload=false;
-        const blob=new Blob(challengeChunks,{type:'video/webm'});
+        const blob=new Blob(challengeChunks,{type:challengeRecorder?.mimeType||'video/webm'});
         const url=URL.createObjectURL(blob),a=document.createElement('a');
         a.href=url;a.download='kanoodle-challenge.webm';a.click();
         setTimeout(()=>URL.revokeObjectURL(url),60000);
       }
       challengeStream?.getTracks().forEach(t=>t.stop());
-      challengeStream=null;challengeRecorder=null;challengeVideoCanvas=null;
+      challengeStream=null;challengeRecorder=null;
     };
-    challengeRecorder.start(500);
+    challengeRecorder.start(1000);
     challengeActive=true;
     challengeStartedAt=Date.now();
     challengeTimer=setInterval(updateChallengeTimer,250);
     updateChallengeTimer();
-    challengeCaptureRunning=true;
-    websiteCaptureLoop();
-    status.textContent='Challenge started! This website is being recorded.';
+    status.textContent='Challenge started! This browser tab is being recorded at up to 60 FPS.';
   }catch(e){
     challengeActive=false;
     clearInterval(challengeTimer);challengeTimer=null;
-    challengeCaptureRunning=false;
     document.body.classList.remove('challenge-mode');
     document.querySelector('#challenge-timer').hidden=true;
     document.querySelector('#challenge-cancel').hidden=true;
     challengeStream?.getTracks().forEach(t=>t.stop());
-    challengeStream=null;challengeVideoCanvas=null;challengeRecorder=null;
-    status.textContent='Recording could not start: '+(e?.message||'unknown error');
+    challengeStream=null;challengeRecorder=null;
+    if(e?.name==='NotAllowedError'||e?.name==='AbortError'){
+      status.textContent='Recording was cancelled. Choose the Chrome Tab option and share this tab to start.';
+    }else{
+      status.textContent='Recording could not start: '+(e?.message||'unknown error');
+    }
   }finally{
     startButton.disabled=false;
   }
