@@ -95,6 +95,7 @@ body.challenge-mode #challenge-timer{display:inline-block!important}
       <input id="account-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="At least 8 characters">
       <button id="account-submit" class="primary" type="submit">Log in</button>
     </form>
+    <button id="account-logout" type="button" hidden>Log out</button>
     <p id="account-message" role="status" aria-live="polite"></p>
   </section>
 </div>
@@ -176,6 +177,7 @@ function openAccount(mode="login") {
   passwordInput.closest("label").hidden = mode==="profile";
   passwordInput.hidden = mode==="profile";
   document.querySelector("#account-tabs").hidden = mode==="profile";
+  document.querySelector("#account-logout").hidden = mode!=="profile";
   passwordInput.autocomplete = mode==="login" ? "current-password" : "new-password";
   showMessage("");
   modal.hidden = false;
@@ -210,6 +212,7 @@ accountButton.addEventListener("click", async () => {
   }
 });
 document.querySelector("#account-close").addEventListener("click", () => modal.hidden=true);
+document.querySelector("#account-logout").addEventListener("click", async () => { try { await signOut(auth); modal.hidden=true; } catch(error) { showMessage(friendlyError(error)); } });
 modal.addEventListener("click", event => { if(event.target===modal) modal.hidden=true; });
 document.querySelector("#login-tab").addEventListener("click", () => openAccount("login"));
 document.querySelector("#signup-tab").addEventListener("click", () => openAccount("signup"));
