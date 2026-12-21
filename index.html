@@ -433,6 +433,17 @@ L:{name:"Grey",color:"#8a9295",cells:[[1,0],[0,1],[1,1],[2,1],[1,2]]}
 };
 const board=document.querySelector("#board"),tray=document.querySelector("#tray"),status=document.querySelector("#status"),ghost=document.querySelector("#drag-ghost");
 const placementAudioContext=new (window.AudioContext||window.webkitAudioContext)();
+const challengeTickingAudio=new Audio("./ticking.mp3");
+challengeTickingAudio.loop=true;
+challengeTickingAudio.volume=.35;
+function startChallengeTicking(){
+  challengeTickingAudio.currentTime=0;
+  challengeTickingAudio.play().catch(()=>{});
+}
+function stopChallengeTicking(){
+  challengeTickingAudio.pause();
+  challengeTickingAudio.currentTime=0;
+}
 let placementAudioBuffer=null;
 fetch("./freesound_community-button_press-37329.mp3")
   .then(response=>response.arrayBuffer())
@@ -532,6 +543,7 @@ async function startChallenge(){
     status.textContent='Browser tab recording is not supported in this browser.';
     return;
   }
+  startChallengeTicking();
   const startButton=document.querySelector('#challenge-start');
   startButton.disabled=true;
   status.textContent='Choose the Chrome Tab option, then select this Kanoodle Solver tab and click Share.';
@@ -580,6 +592,7 @@ async function startChallenge(){
     updateChallengeTimer();
     status.textContent='Challenge started! This browser tab is being recorded at up to 60 FPS.';
   }catch(e){
+    stopChallengeTicking();
     challengeActive=false;
     clearInterval(challengeTimer);challengeTimer=null;
     document.body.classList.remove('challenge-mode');
@@ -596,8 +609,8 @@ async function startChallenge(){
     startButton.disabled=false;
   }
 }
-async function completeChallenge(){if(!challengeActive)return;const elapsed=Math.floor((Date.now()-challengeStartedAt)/1000);challengeActive=false;clearInterval(challengeTimer);document.body.classList.remove("challenge-mode");document.querySelector("#challenge-timer").hidden=true;document.querySelector("#challenge-cancel").hidden=true;try{const result=await window.kanoodleCloud.submitCompletedGrid(Object.keys(placements).length===12?Array.from({length:55},(_,i)=>{for(const [id,p] of Object.entries(placements))if(shape(id).some(([x,y])=>(p.r+y)*11+p.c+x===i))return id;return "."}).join(""):"");if(result.accepted){challengeDownload=true;status.textContent="Congratulations! A new grid in "+Math.floor(elapsed/60)+"m "+(elapsed%60)+"s. Your recording is downloading.";stopWebsiteRecording(true);}else{status.textContent=result.type==="already-completed"?"That grid is already in the history. Try a different arrangement.":"That is a flipped version of a grid in the history. Try a different arrangement.";stopWebsiteRecording(false);}}catch(e){status.textContent="Could not verify this grid: "+e.message;stopWebsiteRecording(false);}}
-function cancelChallenge(){if(!challengeActive)return;challengeActive=false;clearInterval(challengeTimer);document.body.classList.remove("challenge-mode");document.querySelector("#challenge-timer").hidden=true;document.querySelector("#challenge-cancel").hidden=true;stopWebsiteRecording(false);status.textContent="Challenge ended. No recording was saved."}
+async function completeChallenge(){if(!challengeActive)return;stopChallengeTicking();const elapsed=Math.floor((Date.now()-challengeStartedAt)/1000);challengeActive=false;clearInterval(challengeTimer);document.body.classList.remove("challenge-mode");document.querySelector("#challenge-timer").hidden=true;document.querySelector("#challenge-cancel").hidden=true;try{const result=await window.kanoodleCloud.submitCompletedGrid(Object.keys(placements).length===12?Array.from({length:55},(_,i)=>{for(const [id,p] of Object.entries(placements))if(shape(id).some(([x,y])=>(p.r+y)*11+p.c+x===i))return id;return "."}).join(""):"");if(result.accepted){challengeDownload=true;status.textContent="Congratulations! A new grid in "+Math.floor(elapsed/60)+"m "+(elapsed%60)+"s. Your recording is downloading.";stopWebsiteRecording(true);}else{status.textContent=result.type==="already-completed"?"That grid is already in the history. Try a different arrangement.":"That is a flipped version of a grid in the history. Try a different arrangement.";stopWebsiteRecording(false);}}catch(e){status.textContent="Could not verify this grid: "+e.message;stopWebsiteRecording(false);}}
+function cancelChallenge(){if(!challengeActive)return;stopChallengeTicking();challengeActive=false;clearInterval(challengeTimer);document.body.classList.remove("challenge-mode");document.querySelector("#challenge-timer").hidden=true;document.querySelector("#challenge-cancel").hidden=true;stopWebsiteRecording(false);status.textContent="Challenge ended. No recording was saved."}
 document.querySelector("#solve-puzzle").addEventListener("click",solvePuzzle);
 document.querySelector("#generate-puzzle").addEventListener("click",generatePuzzle);
 document.querySelector("#challenge-start").addEventListener("click",startChallenge);
