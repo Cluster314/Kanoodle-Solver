@@ -9,7 +9,22 @@
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden}
 body{margin:0;background:radial-gradient(ellipse at 50% -20%,#263344 0,transparent 55%),var(--bg);color:var(--text);display:flex;flex-direction:column}
-header{flex:0 0 auto;padding:9px 14px 5px;text-align:center}.topbar{position:relative;display:flex;align-items:center;justify-content:center}.topbar>button{position:absolute;right:0;top:50%;transform:translateY(-50%)}.modal-backdrop{position:fixed;inset:0;z-index:10000;background:#05080dcc;display:grid;place-items:center;padding:16px}.modal-backdrop[hidden]{display:none}.account-modal{position:relative;width:min(390px,100%);background:#1a222d;border:1px solid #465365;border-radius:16px;padding:24px;box-shadow:0 20px 70px #0009}.account-modal h2{font-size:21px;margin:0 0 6px}.account-note{color:var(--muted);font-size:12px;margin:0 0 18px}.modal-close{position:absolute;right:12px;top:10px;font-size:22px;padding:2px 9px}.account-tabs{display:flex;gap:7px;margin-bottom:15px}.account-tabs button{flex:1}.account-tabs .selected,.account-modal .primary{background:#176c59;border-color:#25b997}.account-modal form{display:flex;flex-direction:column;gap:8px}.account-modal label{font-size:12px;color:#c5cfda;margin-top:5px}.account-modal input{width:100%;padding:11px;border-radius:8px;border:1px solid #465365;background:#101720;color:white;font:inherit}.account-modal .primary{margin-top:10px;padding:10px}.account-modal #account-message{min-height:18px;font-size:12px;color:#fbbf24;margin:12px 0 0}.account-modal #account-message.success{color:#6ee7b7}h1{margin:0;font-size:clamp(21px,3vw,30px);letter-spacing:-1px}header p{margin:3px 0 0;color:var(--muted);font-size:12px}
+header{flex:0 0 auto;padding:9px 14px 5px;text-align:center}.topbar{position:relative;display:flex;align-items:center;justify-content:center}.top-actions{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;gap:6px}.top-actions button{position:static;transform:none}.modal-backdrop{position:fixed;inset:0;z-index:10000;background:#05080dcc;display:grid;place-items:center;padding:16px}.modal-backdrop[hidden]{display:none}.account-modal{position:relative;width:min(390px,100%);background:#1a222d;border:1px solid #465365;border-radius:16px;padding:24px;box-shadow:0 20px 70px #0009}.account-modal h2{font-size:21px;margin:0 0 6px}.account-note{color:var(--muted);font-size:12px;margin:0 0 18px}.modal-close{position:absolute;right:12px;top:10px;font-size:22px;padding:2px 9px}.account-tabs{display:flex;gap:7px;margin-bottom:15px}.account-tabs button{flex:1}.account-tabs .selected,.account-modal .primary{background:#176c59;border-color:#25b997}.account-modal form{display:flex;flex-direction:column;gap:8px}.account-modal label{font-size:12px;color:#c5cfda;margin-top:5px}.account-modal input{width:100%;padding:11px;border-radius:8px;border:1px solid #465365;background:#101720;color:white;font:inherit}.account-modal .primary{margin-top:10px;padding:10px}.account-modal #account-message{min-height:18px;font-size:12px;color:#fbbf24;margin:12px 0 0}.account-modal #account-message.success{color:#6ee7b7}
+.puzzle-modal{position:relative;width:min(760px,100%);max-height:min(86vh,850px);display:flex;flex-direction:column;background:#1a222d;border:1px solid #465365;border-radius:16px;padding:20px;box-shadow:0 20px 70px #0009;overflow:hidden}
+.puzzle-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:38px}
+.puzzle-modal-head h2{font-size:21px}
+.puzzle-tabs{display:flex;gap:8px;margin:16px 0 12px}
+.puzzle-tabs button.selected{background:#176c59;border-color:#25b997}
+.puzzle-list{overflow:auto;min-height:100px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;padding:2px}
+.puzzle-card{background:#111923;border:1px solid #344152;border-radius:11px;padding:11px;min-width:0}
+.puzzle-card-top{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;margin-bottom:9px}
+.puzzle-card-date{font-size:10px;color:var(--muted);font-weight:400}
+.puzzle-preview{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px;aspect-ratio:11/5}
+.puzzle-preview span{border-radius:50%;background:#293342;min-width:0;min-height:0}
+.puzzle-empty{color:var(--muted);font-size:13px;padding:22px 8px;text-align:center;grid-column:1/-1}
+.puzzle-modal-status{font-size:11px;color:var(--muted);min-height:16px;margin:8px 2px 0}
+@media(max-width:520px){.puzzle-modal{padding:15px}.puzzle-list{grid-template-columns:1fr 1fr;gap:7px}.puzzle-card{padding:8px}.puzzle-card-top{font-size:10px}}
+h1{margin:0;font-size:clamp(21px,3vw,30px);letter-spacing:-1px}header p{margin:3px 0 0;color:var(--muted);font-size:12px}
 .hover-tools{flex:0 0 auto;width:min(900px,calc(100% - 20px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:7px auto 10px}.hover-zone{min-height:68px;border:1px dashed #536174;border-radius:12px;background:#202936;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;padding:9px;transition:background .15s,border-color .15s}.hover-zone strong{font-size:15px}.hover-zone span{font-size:11px;color:var(--muted)}.hover-zone.active{background:#31445b;border:1px solid #8bbcff;box-shadow:0 0 0 2px #8bbcff22}
 main{width:100%;max-width:1200px;min-height:0;flex:1;margin:0 auto;padding:0 10px 10px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:10px}
 .panel{min-width:0;min-height:0;overflow:hidden;background:rgba(25,31,40,.94);border:1px solid var(--line);border-radius:14px;padding:clamp(8px,1.3vw,14px);display:flex;flex-direction:column}
@@ -64,7 +79,7 @@ body.challenge-mode #challenge-timer{display:inline-block!important}
 </style>
 </head>
 <body>
-<header><div class="topbar"><div><h1>Kanoodle-Solver</h1><p>Build a board by dragging the original 12 pieces into place.</p></div><button id="account-button" type="button">Log in</button></div></header>
+<header><div class="topbar"><div><h1>Kanoodle-Solver</h1><p>Build a board by dragging the original 12 pieces into place.</p></div><div class="top-actions"><button id="puzzles-button" type="button">Puzzles</button><button id="account-button" type="button">Log in</button></div></div></header>
 <div id="account-modal" class="modal-backdrop" hidden>
   <section class="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-title">
     <button id="account-close" class="modal-close" type="button" aria-label="Close">×</button>
@@ -79,6 +94,15 @@ body.challenge-mode #challenge-timer{display:inline-block!important}
       <button id="account-submit" class="primary" type="submit">Log in</button>
     </form>
     <p id="account-message" role="status" aria-live="polite"></p>
+  </section>
+</div>
+<div id="puzzles-modal" class="modal-backdrop" hidden>
+  <section class="puzzle-modal" role="dialog" aria-modal="true" aria-labelledby="puzzles-title">
+    <button id="puzzles-close" class="modal-close" type="button" aria-label="Close">×</button>
+    <div class="puzzle-modal-head"><h2 id="puzzles-title">Puzzles</h2></div>
+    <div class="puzzle-tabs"><button id="your-puzzles-tab" class="selected" type="button">Your Puzzles</button><button id="history-tab" type="button">History</button></div>
+    <div id="puzzle-list" class="puzzle-list"></div>
+    <p id="puzzle-modal-status" class="puzzle-modal-status" role="status" aria-live="polite"></p>
   </section>
 </div>
 <div class="hover-tools" aria-label="Piece transformation zones">
@@ -263,6 +287,49 @@ async function findClosestGrid(value) {
   });
   return best;
 }
+
+const puzzlesModal=document.querySelector("#puzzles-modal");
+const puzzleList=document.querySelector("#puzzle-list");
+const puzzleModalStatus=document.querySelector("#puzzle-modal-status");
+let puzzleView="mine";
+let cachedPuzzleDocs=null;
+const puzzleColors={A:"#ff4b20",B:"#e71925",C:"rgb(12, 28, 125)",D:"#f5b5b8",E:"#0a5726",F:"#f0f0eb",G:"#55c9df",H:"#e72a9b",I:"#f9d323",J:"#4f2686",K:"#36d936",L:"#8a9295"};
+function renderPuzzleCards(docs){
+  puzzleList.innerHTML="";
+  const visible=puzzleView==="mine"?docs.filter(item=>item.data().playerId===auth.currentUser?.uid):docs;
+  visible.sort((a,b)=>(b.data().completedAt?.toMillis?.()||0)-(a.data().completedAt?.toMillis?.()||0));
+  if(!visible.length){const empty=document.createElement("div");empty.className="puzzle-empty";empty.textContent=puzzleView==="mine"?"You haven't completed any new puzzles yet. Try filling the grid from scratch!":"No puzzles have been added to History yet.";puzzleList.append(empty);return;}
+  visible.forEach((item,index)=>{
+    const data=item.data(),card=document.createElement("article");card.className="puzzle-card";
+    const top=document.createElement("div");top.className="puzzle-card-top";
+    const name=document.createElement("span");name.textContent="Puzzle #"+(visible.length-index);
+    const date=document.createElement("span");date.className="puzzle-card-date";const stamp=data.completedAt?.toDate?.();date.textContent=stamp?stamp.toLocaleDateString():"Recently";
+    top.append(name,date);
+    const preview=document.createElement("div");preview.className="puzzle-preview";
+    for(const id of data.layout){const cell=document.createElement("span");cell.style.background=puzzleColors[id]||"#293342";preview.append(cell);}
+    card.append(top,preview);puzzleList.append(card);
+  });
+}
+async function openPuzzles(view="mine"){
+  puzzleView=view;
+  document.querySelector("#your-puzzles-tab").classList.toggle("selected",view==="mine");
+  document.querySelector("#history-tab").classList.toggle("selected",view==="history");
+  puzzlesModal.hidden=false;
+  puzzleList.innerHTML='<div class="puzzle-empty">Loading puzzles…</div>';
+  if(!auth.currentUser){puzzleList.innerHTML='<div class="puzzle-empty">Log in to view your puzzles and the shared History.</div>';puzzleModalStatus.textContent="";return;}
+  try{
+    const snapshot=await getDocs(query(collection(db,"completedGrids"),limit(500)));
+    cachedPuzzleDocs=snapshot.docs;
+    renderPuzzleCards(cachedPuzzleDocs);
+    puzzleModalStatus.textContent=puzzleView==="history"?"Shared History · "+cachedPuzzleDocs.length+" puzzles":"Your completed puzzles · "+cachedPuzzleDocs.filter(item=>item.data().playerId===auth.currentUser.uid).length+" puzzles";
+  }catch(error){puzzleList.innerHTML='<div class="puzzle-empty">Could not load puzzles. '+(error.message||"Please try again.")+'</div>';puzzleModalStatus.textContent="";}
+}
+document.querySelector("#puzzles-button").addEventListener("click",()=>openPuzzles("mine"));
+document.querySelector("#puzzles-close").addEventListener("click",()=>puzzlesModal.hidden=true);
+puzzlesModal.addEventListener("click",event=>{if(event.target===puzzlesModal)puzzlesModal.hidden=true;});
+document.querySelector("#your-puzzles-tab").addEventListener("click",()=>{if(cachedPuzzleDocs){puzzleView="mine";document.querySelector("#your-puzzles-tab").classList.add("selected");document.querySelector("#history-tab").classList.remove("selected");renderPuzzleCards(cachedPuzzleDocs);puzzleModalStatus.textContent="Your completed puzzles · "+cachedPuzzleDocs.filter(item=>item.data().playerId===auth.currentUser?.uid).length+" puzzles";}else openPuzzles("mine");});
+document.querySelector("#history-tab").addEventListener("click",()=>{if(cachedPuzzleDocs){puzzleView="history";document.querySelector("#history-tab").classList.add("selected");document.querySelector("#your-puzzles-tab").classList.remove("selected");renderPuzzleCards(cachedPuzzleDocs);puzzleModalStatus.textContent="Shared History · "+cachedPuzzleDocs.length+" puzzles";}else openPuzzles("history");});
+window.addEventListener("kanoodle-auth-changed",()=>{cachedPuzzleDocs=null;if(!puzzlesModal.hidden)openPuzzles(puzzleView);});
 window.kanoodleCloud = {submitCompletedGrid,findClosestGrid,isSignedIn:()=>!!auth.currentUser};
 window.dispatchEvent(new Event("kanoodle-cloud-ready"));
 </script>
