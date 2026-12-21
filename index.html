@@ -171,6 +171,8 @@ function openAccount(mode="login") {
   submitButton.textContent = mode==="login" ? "Log in" : mode==="signup" ? "Create account" : "Save username";
   usernameInput.hidden = usernameLabel.hidden = mode==="login";
   usernameInput.required = mode!=="login";
+  emailInput.required = mode!=="profile";
+  passwordInput.required = mode!=="profile";
   usernameInput.value = mode==="profile" ? (currentUser?.displayName || "") : "";
   emailInput.closest("label").hidden = mode==="profile";
   emailInput.hidden = mode==="profile";
