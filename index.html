@@ -433,16 +433,28 @@ L:{name:"Grey",color:"#8a9295",cells:[[1,0],[0,1],[1,1],[2,1],[1,2]]}
 };
 const board=document.querySelector("#board"),tray=document.querySelector("#tray"),status=document.querySelector("#status"),ghost=document.querySelector("#drag-ghost");
 const placementAudioContext=new (window.AudioContext||window.webkitAudioContext)();
-const challengeTickingAudio=new Audio("./ticking.mp3");
-challengeTickingAudio.loop=true;
-challengeTickingAudio.volume=.35;
+let challengeTickingBuffer=null,challengeTickingSource=null,challengeTickingGain=null;
+fetch("./ticking.mp3").then(response=>response.arrayBuffer()).then(data=>placementAudioContext.decodeAudioData(data)).then(buffer=>{challengeTickingBuffer=buffer}).catch(()=>{});
 function startChallengeTicking(){
-  challengeTickingAudio.currentTime=0;
-  challengeTickingAudio.play().catch(()=>{});
+  if(!challengeTickingBuffer)return;
+  if(placementAudioContext.state==="suspended")placementAudioContext.resume();
+  stopChallengeTicking();
+  challengeTickingSource=placementAudioContext.createBufferSource();
+  challengeTickingGain=placementAudioContext.createGain();
+  challengeTickingSource.buffer=challengeTickingBuffer;
+  challengeTickingSource.loop=true;
+  challengeTickingGain.gain.value=.35;
+  challengeTickingSource.connect(challengeTickingGain);
+  challengeTickingGain.connect(placementAudioContext.destination);
+  challengeTickingSource.start();
 }
 function stopChallengeTicking(){
-  challengeTickingAudio.pause();
-  challengeTickingAudio.currentTime=0;
+  if(challengeTickingSource){
+    try{challengeTickingSource.stop()}catch(e){}
+    challengeTickingSource.disconnect();
+    challengeTickingSource=null;
+  }
+  if(challengeTickingGain){challengeTickingGain.disconnect();challengeTickingGain=null;}
 }
 let placementAudioBuffer=null;
 fetch("./freesound_community-button_press-37329.mp3")
@@ -543,7 +555,6 @@ async function startChallenge(){
     status.textContent='Browser tab recording is not supported in this browser.';
     return;
   }
-  startChallengeTicking();
   const startButton=document.querySelector('#challenge-start');
   startButton.disabled=true;
   status.textContent='Choose the Chrome Tab option, then select this Kanoodle Solver tab and click Share.';
@@ -588,8 +599,9 @@ async function startChallenge(){
     challengeRecorder.start(1000);
     challengeActive=true;
     challengeStartedAt=Date.now();
-    challengeTimer=setInterval(updateChallengeTimer,250);
     updateChallengeTimer();
+    startChallengeTicking();
+    challengeTimer=setInterval(updateChallengeTimer,250);
     status.textContent='Challenge started! This browser tab is being recorded at up to 60 FPS.';
   }catch(e){
     stopChallengeTicking();
