@@ -294,6 +294,11 @@ const puzzleModalStatus=document.querySelector("#puzzle-modal-status");
 let puzzleView="mine";
 let cachedPuzzleDocs=null;
 const puzzleColors={A:"#ff4b20",B:"#e71925",C:"rgb(12, 28, 125)",D:"#f5b5b8",E:"#0a5726",F:"#f0f0eb",G:"#55c9df",H:"#e72a9b",I:"#f9d323",J:"#4f2686",K:"#36d936",L:"#8a9295"};
+const completePieceCounts={A:4,B:5,C:5,D:5,E:5,F:3,G:5,H:5,I:5,J:4,K:4,L:5};
+function isCompleteGridLayout(layout){
+  if(typeof layout!=="string"||layout.length!==55||!/^[ABCDEFGHIJKL]{55}$/.test(layout))return false;
+  return Object.entries(completePieceCounts).every(([id,count])=>layout.split(id).length-1===count);
+}
 function downloadGridImage(layout,number){
   if(typeof layout!=="string"||layout.length!==55)return;
   const canvas=document.createElement("canvas");canvas.width=1100;canvas.height=500;
@@ -315,7 +320,8 @@ function downloadGridImage(layout,number){
 }
 function renderPuzzleCards(docs){
   puzzleList.innerHTML="";
-  const visible=puzzleView==="mine"?docs.filter(item=>item.data().playerId===auth.currentUser?.uid):docs;
+  const valid=docs.filter(item=>isCompleteGridLayout(item.data().layout));
+  const visible=puzzleView==="mine"?valid.filter(item=>item.data().playerId===auth.currentUser?.uid):valid;
   visible.sort((a,b)=>(b.data().completedAt?.toMillis?.()||0)-(a.data().completedAt?.toMillis?.()||0));
   if(!visible.length){const empty=document.createElement("div");empty.className="puzzle-empty";empty.textContent=puzzleView==="mine"?"You haven't completed any new grids yet. Try filling the grid from scratch!":"No grids have been added to History yet.";puzzleList.append(empty);return;}
   visible.forEach((item,index)=>{
@@ -340,7 +346,8 @@ async function openPuzzles(view="mine"){
     const snapshot=await getDocs(query(collection(db,"completedGrids"),limit(500)));
     cachedPuzzleDocs=snapshot.docs;
     renderPuzzleCards(cachedPuzzleDocs);
-    puzzleModalStatus.textContent=puzzleView==="history"?"Shared History · "+cachedPuzzleDocs.length+" grids":"Your completed grids · "+cachedPuzzleDocs.filter(item=>item.data().playerId===auth.currentUser.uid).length+" grids";
+    const validCount=cachedPuzzleDocs.filter(item=>isCompleteGridLayout(item.data().layout)).length;
+    puzzleModalStatus.textContent=puzzleView==="history"?"Shared History · "+validCount+" complete grids":"Your completed grids · "+cachedPuzzleDocs.filter(item=>item.data().playerId===auth.currentUser.uid&&isCompleteGridLayout(item.data().layout)).length+" complete grids";
   }catch(error){puzzleList.innerHTML='<div class="puzzle-empty">Could not load puzzles. '+(error.message||"Please try again.")+'</div>';puzzleModalStatus.textContent="";}
 }
 document.querySelector("#puzzles-button").addEventListener("click",()=>openPuzzles("mine"));
