@@ -12,7 +12,7 @@ body{margin:0;background:radial-gradient(ellipse at 50% -20%,#263344 0,transpare
 header{flex:0 0 auto;padding:9px 14px 5px;text-align:center}.topbar{position:relative;display:flex;align-items:center;justify-content:center}.topbar>button{position:absolute;right:0;top:50%;transform:translateY(-50%)}.modal-backdrop{position:fixed;inset:0;z-index:10000;background:#05080dcc;display:grid;place-items:center;padding:16px}.modal-backdrop[hidden]{display:none}.account-modal{position:relative;width:min(390px,100%);background:#1a222d;border:1px solid #465365;border-radius:16px;padding:24px;box-shadow:0 20px 70px #0009}.account-modal h2{font-size:21px;margin:0 0 6px}.account-note{color:var(--muted);font-size:12px;margin:0 0 18px}.modal-close{position:absolute;right:12px;top:10px;font-size:22px;padding:2px 9px}.account-tabs{display:flex;gap:7px;margin-bottom:15px}.account-tabs button{flex:1}.account-tabs .selected,.account-modal .primary{background:#176c59;border-color:#25b997}.account-modal form{display:flex;flex-direction:column;gap:8px}.account-modal label{font-size:12px;color:#c5cfda;margin-top:5px}.account-modal input{width:100%;padding:11px;border-radius:8px;border:1px solid #465365;background:#101720;color:white;font:inherit}.account-modal .primary{margin-top:10px;padding:10px}.account-modal #account-message{min-height:18px;font-size:12px;color:#fbbf24;margin:12px 0 0}.account-modal #account-message.success{color:#6ee7b7}h1{margin:0;font-size:clamp(21px,3vw,30px);letter-spacing:-1px}header p{margin:3px 0 0;color:var(--muted);font-size:12px}
 .hover-tools{flex:0 0 auto;width:min(900px,calc(100% - 20px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:7px auto 10px}.hover-zone{min-height:68px;border:1px dashed #536174;border-radius:12px;background:#202936;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;padding:9px;transition:background .15s,border-color .15s}.hover-zone strong{font-size:15px}.hover-zone span{font-size:11px;color:var(--muted)}.hover-zone.active{background:#31445b;border:1px solid #8bbcff;box-shadow:0 0 0 2px #8bbcff22}
 main{width:100%;max-width:1200px;min-height:0;flex:1;margin:0 auto;padding:0 10px 10px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:10px}
-.panel{min-width:0;min-height:0;overflow:hidden;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:14px;padding:clamp(8px,1.3vw,14px);display:flex;flex-direction:column}
+.panel{min-width:0;min-height:0;overflow:hidden;background:rgba(25,31,40,.94);border:1px solid var(--line);border-radius:14px;padding:clamp(8px,1.3vw,14px);display:flex;flex-direction:column}
 .panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex:0 0 auto}h2{font-size:14px;margin:0}.hint{font-size:10px;color:var(--muted);text-align:right}
 .board-wrap{overflow:visible;padding:4px 0;display:flex;justify-content:center;align-items:center;flex:1;min-height:0}
 #board{position:relative;display:grid;grid-template-columns:repeat(11,var(--cell));grid-template-rows:repeat(5,var(--cell));gap:var(--board-gap);width:max-content;margin:auto;padding:var(--board-pad);border-radius:12px;background:#0b0e12;border:1px solid #384250;touch-action:pan-x pan-y}
@@ -347,7 +347,37 @@ for(const [id,p] of Object.entries(placements)){const item=all.find(q=>q.id===id
 let nodes=0;const memo=new Set(),deadline=performance.now()+2200;function dfs(occupied,used,chosen){if(occupied===((1n<<55n)-1n))return chosen.slice();if(++nodes>180000||performance.now()>deadline)return null;const key=occupied.toString()+":"+used;if(memo.has(key))return null;let best=null,bestOptions=null;for(let i=0;i<55;i++){if(occupied&(1n<<BigInt(i)))continue;const opts=byCell[i].filter(p=>!(used&(1<<ids.indexOf(p.id)))&&(p.mask&occupied)===0n);if(!opts.length){memo.add(key);return null}if(!bestOptions||opts.length<bestOptions.length){best=i;bestOptions=opts;if(opts.length===1)break}}if(!bestOptions)return null;if(randomize)bestOptions.sort(()=>Math.random()-.5);for(const p of bestOptions){const result=dfs(occupied|p.mask,used|(1<<ids.indexOf(p.id)),chosen.concat(p));if(result)return result}memo.add(key);return null}return dfs(occupiedFixed,ids.reduce((m,id)=>m|(usedFixed.has(id)?1<<ids.indexOf(id):0),0),[])}
 function clearBoard(){solverPlan=null;Object.keys(placements).forEach(id=>delete placements[id]);Object.keys(pieces).forEach(id=>orientations[id]=normalize(pieces[id].cells));buildTray();drawBoard()}
 function solvePuzzle(){if(Object.keys(placements).length===0||Object.keys(placements).length===12){status.textContent="Add some pieces first. Solve works on a partially filled board.";return}status.textContent="Scanning the board and finding a solution…";const solution=findSolution(false);if(!solution){status.textContent="I couldn't find a completion for this arrangement. Try moving a piece.";return}for(const p of solution)orientations[p.id]=p.cells.map(v=>v.slice());const fixed=new Set(Object.keys(placements));solverPlan=solution.filter(p=>!fixed.has(p.id));solverPlan.sort((a,b)=>{const score=p=>{let n=0;for(const [id,q] of Object.entries(placements))for(const [x,y] of shape(id))for(const [u,v] of p.cells)if(Math.abs((q.c+x)-(p.c+u))+Math.abs((q.r+y)-(p.r+v))===1)n++;return n};return score(b)-score(a)});document.querySelector(".hover-tools").hidden=true;buildTray();drawBoard();status.textContent="Follow the faded piece. Drag it into its highlighted spot; the next piece appears after each placement."}
-function generatePuzzle(){status.textContent="Generating a new puzzle…";clearBoard();const solution=findSolution(true);if(!solution){status.textContent="Couldn't generate a puzzle this time. Try again.";return}solution.forEach(p=>orientations[p.id]=p.cells.map(v=>v.slice()));const count=7+Math.floor(Math.random()*2),chosen=solution.slice().sort(()=>Math.random()-.5).slice(0,count);chosen.forEach(p=>placements[p.id]={r:p.r,c:p.c});solverPlan=null;document.querySelector(".hover-tools").hidden=false;buildTray();drawBoard();status.textContent="New puzzle generated! Fill in the remaining pieces."}
+function generatePuzzle(){
+  status.textContent="Generating and checking a puzzle…";
+  let accepted=false;
+  for(let attempt=0;attempt<8&&!accepted;attempt++){
+    clearBoard();
+    const solution=findSolution(true);
+    if(!solution)continue;
+    solution.forEach(p=>orientations[p.id]=p.cells.map(v=>v.slice()));
+    const count=7+Math.floor(Math.random()*2);
+    const chosen=solution.slice().sort(()=>Math.random()-.5).slice(0,count);
+    chosen.forEach(p=>placements[p.id]={r:p.r,c:p.c});
+    const occupied=new Set();
+    let valid=true;
+    for(const p of chosen){
+      for(const [x,y] of p.cells){
+        const cell=(p.r+y)*11+p.c+x;
+        if(cell<0||cell>=55||occupied.has(cell)){valid=false;break}
+        occupied.add(cell);
+      }
+      if(!valid)break;
+    }
+    if(!valid){clearBoard();continue}
+    const completion=findSolution(false);
+    if(completion&&completion.length===12-count)accepted=true;
+    else clearBoard();
+  }
+  solverPlan=null;
+  document.querySelector(".hover-tools").hidden=false;
+  buildTray();drawBoard();
+  status.textContent=accepted?"New puzzle checked! It has a valid solution. Fill in the remaining pieces.":"Could not find a verified puzzle this time. Please generate another.";
+}
 function updateChallengeTimer(){const s=Math.floor((Date.now()-challengeStartedAt)/1000);document.querySelector("#challenge-timer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 async function loadHtml2Canvas(){if(window.html2canvas)return;const urls=['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'];for(const src of urls){try{await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Recorder library failed to load'))};document.head.append(script)});if(window.html2canvas)return}catch(e){}}throw new Error('Could not load the website recorder. Check your internet connection and try again.')}
 async function captureWebsiteFrame(){const scale=Math.min(window.devicePixelRatio||1,1.5);return await window.html2canvas(document.body,{backgroundColor:null,scale,useCORS:true,logging:false,width:window.innerWidth,height:window.innerHeight,windowWidth:window.innerWidth,windowHeight:window.innerHeight,scrollX:0,scrollY:0});}
