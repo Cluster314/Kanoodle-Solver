@@ -388,6 +388,24 @@ function downloadGridImage(layout,number){
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   },"image/png");
 }
+function loadSavedGrid(layout){
+  if(!isCompleteGridLayout(layout)){status.textContent="That saved grid is incomplete or invalid.";return;}
+  clearBoard();
+  const groups={};
+  for(let index=0;index<layout.length;index++){
+    const id=layout[index],x=index%11,y=Math.floor(index/11);
+    (groups[id]||(groups[id]=[])).push([x,y]);
+  }
+  for(const [id,cells] of Object.entries(groups)){
+    const minX=Math.min(...cells.map(([x])=>x)),minY=Math.min(...cells.map(([,y])=>y));
+    orientations[id]=normalize(cells.map(([x,y])=>[x-minX,y-minY]));
+    placements[id]={r:minY,c:minX};
+  }
+  solverPlan=null;
+  document.querySelector(".hover-tools").hidden=false;
+  buildTray();drawBoard();
+  status.textContent="Opened saved grid. You can move pieces or solve it.";
+}
 function renderPuzzleCards(docs){
   puzzleList.innerHTML="";
   const valid=docs.filter(item=>isCompleteGridLayout(item.data().layout));
@@ -403,7 +421,11 @@ function renderPuzzleCards(docs){
     const author=document.createElement("span");author.className="puzzle-card-date";author.textContent="Made by "+(data.playerName || (data.playerId===auth.currentUser?.uid ? auth.currentUser.displayName : null) || (data.playerId ? "Player"+data.playerId.slice(0,6) : "Unknown player"));
     const preview=document.createElement("div");preview.className="puzzle-preview";
     for(const id of data.layout){const cell=document.createElement("span");cell.style.background=puzzleColors[id]||"#293342";preview.append(cell);}
-    const download=document.createElement("button");download.type="button";download.className="grid-download";download.textContent="Download PNG";download.addEventListener("click",()=>downloadGridImage(data.layout,visible.length-index));card.append(top,author,preview,download);puzzleList.append(card);
+    card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","Open Grid #"+(visible.length-index));card.title="Click to open this grid on the board";
+    const openGrid=()=>{loadSavedGrid(data.layout);puzzlesModal.hidden=true;};
+    card.addEventListener("click",openGrid);
+    card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openGrid();}});
+    const download=document.createElement("button");download.type="button";download.className="grid-download";download.textContent="Download PNG";download.addEventListener("click",event=>{event.stopPropagation();downloadGridImage(data.layout,visible.length-index);});card.append(top,author,preview,download);puzzleList.append(card);
   });
 }
 async function openPuzzles(view="mine"){
@@ -546,7 +568,23 @@ function findSolution(randomize=false){const ids=Object.keys(pieces),all=[],byCe
 for(const [id,p] of Object.entries(placements)){const item=all.find(q=>q.id===id&&q.r===p.r&&q.c===p.c&&signature(q.cells)===signature(shape(id)));if(!item||(occupiedFixed&item.mask)!==0n)return null;occupiedFixed|=item.mask;usedFixed.add(id)}
 let nodes=0;const memo=new Set(),deadline=performance.now()+2200;function dfs(occupied,used,chosen){if(occupied===((1n<<55n)-1n))return chosen.slice();if(++nodes>180000||performance.now()>deadline)return null;const key=occupied.toString()+":"+used;if(memo.has(key))return null;let best=null,bestOptions=null;for(let i=0;i<55;i++){if(occupied&(1n<<BigInt(i)))continue;const opts=byCell[i].filter(p=>!(used&(1<<ids.indexOf(p.id)))&&(p.mask&occupied)===0n);if(!opts.length){memo.add(key);return null}if(!bestOptions||opts.length<bestOptions.length){best=i;bestOptions=opts;if(opts.length===1)break}}if(!bestOptions)return null;if(randomize)bestOptions.sort(()=>Math.random()-.5);for(const p of bestOptions){const result=dfs(occupied|p.mask,used|(1<<ids.indexOf(p.id)),chosen.concat(p));if(result)return result}memo.add(key);return null}return dfs(occupiedFixed,ids.reduce((m,id)=>m|(usedFixed.has(id)?1<<ids.indexOf(id):0),0),[])}
 function clearBoard(){solverPlan=null;Object.keys(placements).forEach(id=>delete placements[id]);Object.keys(pieces).forEach(id=>orientations[id]=normalize(pieces[id].cells));buildTray();drawBoard()}
-function solvePuzzle(){if(Object.keys(placements).length===0||Object.keys(placements).length===12){status.textContent="Add some pieces first. Solve works on a partially filled board.";return}status.textContent="Scanning the board and finding a solution…";const solution=findSolution(false);if(!solution){status.textContent="I couldn't find a completion for this arrangement. Try moving a piece.";return}for(const p of solution)orientations[p.id]=p.cells.map(v=>v.slice());const fixed=new Set(Object.keys(placements));solverPlan=solution.filter(p=>!fixed.has(p.id));solverPlan.sort((a,b)=>{const score=p=>{let n=0;for(const [id,q] of Object.entries(placements))for(const [x,y] of shape(id))for(const [u,v] of p.cells)if(Math.abs((q.c+x)-(p.c+u))+Math.abs((q.r+y)-(p.r+v))===1)n++;return n};return score(b)-score(a)});document.querySelector(".hover-tools").hidden=true;buildTray();drawBoard();status.textContent="Follow the faded piece. Drag it into its highlighted spot; the next piece appears after each placement."}
+function solverPiecesTouch(a,b){
+  const occupied=new Set(a.cells.map(([x,y])=>(a.c+x)+","+(a.r+y)));
+  return b.cells.some(([x,y])=>[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>occupied.has((b.c+x+dx)+","+(b.r+y+dy))));
+}
+function orderSolverPieces(solution){
+  const fixed=Object.entries(placements).map(([id,p])=>({id,r:p.r,c:p.c,cells:shape(id)}));
+  const remaining=solution.filter(p=>!placements[p.id]);
+  const ordered=[],connected=[...fixed];
+  while(remaining.length){
+    const nextIndex=remaining.findIndex(candidate=>connected.some(existing=>solverPiecesTouch(existing,candidate)));
+    if(nextIndex<0)return null;
+    const [next]=remaining.splice(nextIndex,1);
+    ordered.push(next);connected.push(next);
+  }
+  return ordered;
+}
+function solvePuzzle(){if(Object.keys(placements).length===0||Object.keys(placements).length===12){status.textContent="Add some pieces first. Solve works on a partially filled board.";return}status.textContent="Scanning the board and finding a solution…";const solution=findSolution(false);if(!solution){status.textContent="I couldn't find a completion for this arrangement. Try moving a piece.";return}const ordered=orderSolverPieces(solution);if(!ordered){status.textContent="I found a completion, but its remaining pieces aren't connected to the pieces already on the board. Try moving a placed piece.";return}for(const p of solution)orientations[p.id]=p.cells.map(v=>v.slice());solverPlan=ordered;document.querySelector(".hover-tools").hidden=true;buildTray();drawBoard();status.textContent="Follow the faded piece. Every new piece will touch at least one piece already on the board."}
 function generatePuzzle(){
   status.textContent="Generating and checking a puzzle…";
   let accepted=false;
