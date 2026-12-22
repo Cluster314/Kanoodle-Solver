@@ -593,7 +593,7 @@ function generatePuzzle(){
     const solution=findSolution(true);
     if(!solution)continue;
     solution.forEach(p=>orientations[p.id]=p.cells.map(v=>v.slice()));
-    const count=8+Math.floor(Math.random()*2);
+    const count=6;
     const chosen=solution.slice().sort(()=>Math.random()-.5).slice(0,count);
     chosen.forEach(p=>placements[p.id]={r:p.r,c:p.c});
     const occupied=new Set();
