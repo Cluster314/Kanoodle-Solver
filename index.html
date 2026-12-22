@@ -584,7 +584,7 @@ function orderSolverPieces(solution){
   }
   return ordered;
 }
-function solvePuzzle(){if(Object.keys(placements).length===0||Object.keys(placements).length===12){status.textContent="Add some pieces first. Solve works on a partially filled board.";return}status.textContent="Scanning the board and finding a solution…";const solution=findSolution(false);if(!solution){status.textContent="I couldn't find a completion for this arrangement. Try moving a piece.";return}const ordered=orderSolverPieces(solution);if(!ordered){status.textContent="I found a completion, but its remaining pieces aren't connected to the pieces already on the board. Try moving a placed piece.";return}for(const p of solution)orientations[p.id]=p.cells.map(v=>v.slice());solverPlan=ordered;document.querySelector(".hover-tools").hidden=true;buildTray();drawBoard();status.textContent="Follow the faded piece. Every new piece will touch at least one piece already on the board."}
+function solvePuzzle(){const placedCount=Object.keys(placements).length;if(placedCount<6){status.textContent="Place at least 6 pieces before using Solve Puzzle.";return}if(placedCount===12){status.textContent="The board is already full.";return}status.textContent="Scanning the board and finding a solution…";const solution=findSolution(false);if(!solution){status.textContent="I couldn't find a completion for this arrangement. Try moving a piece.";return}const ordered=orderSolverPieces(solution);if(!ordered){status.textContent="I found a completion, but its remaining pieces aren't connected to the pieces already on the board. Try moving a placed piece.";return}for(const p of solution)orientations[p.id]=p.cells.map(v=>v.slice());solverPlan=ordered;document.querySelector(".hover-tools").hidden=true;buildTray();drawBoard();status.textContent="Follow the faded piece. Every new piece will touch at least one piece already on the board."}
 function generatePuzzle(){
   status.textContent="Generating and checking a puzzle…";
   let accepted=false;
@@ -593,7 +593,7 @@ function generatePuzzle(){
     const solution=findSolution(true);
     if(!solution)continue;
     solution.forEach(p=>orientations[p.id]=p.cells.map(v=>v.slice()));
-    const count=7+Math.floor(Math.random()*2);
+    const count=8+Math.floor(Math.random()*2);
     const chosen=solution.slice().sort(()=>Math.random()-.5).slice(0,count);
     chosen.forEach(p=>placements[p.id]={r:p.r,c:p.c});
     const occupied=new Set();
