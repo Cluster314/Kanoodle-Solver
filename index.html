@@ -16,7 +16,7 @@ header{flex:0 0 auto;padding:9px 14px 5px;text-align:center}.topbar{position:rel
 .puzzle-tabs{display:flex;gap:8px;margin:16px 0 12px}
 .puzzle-tabs button.selected{background:#176c59;border-color:#25b997}
 .puzzle-list{overflow:auto;min-height:100px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;padding:2px}
-.puzzle-card{background:#111923;border:1px solid #344152;border-radius:11px;padding:11px;min-width:0}
+.puzzle-card{background:#111923;border:1px solid #344152;border-radius:11px;padding:11px;min-width:0;cursor:pointer;transition:border-color .15s,transform .15s}.puzzle-card:hover,.puzzle-card:focus-visible{border-color:#00b894;transform:translateY(-1px);outline:none}
 .puzzle-card-top{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;margin-bottom:9px}
 .puzzle-card-date{font-size:10px;color:var(--muted);font-weight:400}
 .puzzle-preview{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px;aspect-ratio:11/5}
