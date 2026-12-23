@@ -322,7 +322,7 @@ async function fingerprint(layout) {
   const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical)));
   return [...bytes].map(value => value.toString(16).padStart(2,"0")).join("");
 }
-async function submitCompletedGrid(value) {
+async function submitCompletedGrid(value, elapsedSeconds) {
   if (!auth.currentUser) throw new Error("Log in before submitting a completed grid.");
   const layout = normalizeGrid(value);
   const id = await fingerprint(layout);
@@ -338,7 +338,8 @@ async function submitCompletedGrid(value) {
       fingerprint:id,
       playerId:auth.currentUser.uid,
       playerName:auth.currentUser.displayName || ("Player"+auth.currentUser.uid.slice(0,6)),
-      completedAt:serverTimestamp()
+      completedAt:serverTimestamp(),
+      elapsedSeconds:Number.isFinite(elapsedSeconds)?Math.max(0,Math.floor(elapsedSeconds)):null
     });
     return {accepted:true, type:"new"};
   });
@@ -419,13 +420,14 @@ function renderPuzzleCards(docs){
     const date=document.createElement("span");date.className="puzzle-card-date";const stamp=data.completedAt?.toDate?.();date.textContent=stamp?stamp.toLocaleDateString():"Recently";
     top.append(name,date);
     const author=document.createElement("span");author.className="puzzle-card-date";author.textContent="Made by "+(data.playerName || (data.playerId===auth.currentUser?.uid ? auth.currentUser.displayName : null) || (data.playerId ? "Player"+data.playerId.slice(0,6) : "Unknown player"));
+    const duration=document.createElement("span");duration.className="puzzle-card-date";duration.textContent=Number.isFinite(data.elapsedSeconds)&&data.elapsedSeconds>=0?"Time: "+Math.floor(data.elapsedSeconds/60)+"m "+(data.elapsedSeconds%60)+"s":"Time: Not recorded";
     const preview=document.createElement("div");preview.className="puzzle-preview";
     for(const id of data.layout){const cell=document.createElement("span");cell.style.background=puzzleColors[id]||"#293342";preview.append(cell);}
     card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","Open Grid #"+(visible.length-index));card.title="Click to open this grid on the board";
     const openGrid=()=>{loadSavedGrid(data.layout);puzzlesModal.hidden=true;};
     card.addEventListener("click",openGrid);
     card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openGrid();}});
-    const download=document.createElement("button");download.type="button";download.className="grid-download";download.textContent="Download PNG";download.addEventListener("click",event=>{event.stopPropagation();downloadGridImage(data.layout,visible.length-index);});card.append(top,author,preview,download);puzzleList.append(card);
+    const download=document.createElement("button");download.type="button";download.className="grid-download";download.textContent="Download PNG";download.addEventListener("click",event=>{event.stopPropagation();downloadGridImage(data.layout,visible.length-index);});card.append(top,author,duration,preview,download);puzzleList.append(card);
   });
 }
 async function openPuzzles(view="mine"){
@@ -695,7 +697,7 @@ async function startChallenge(){
     startButton.disabled=false;
   }
 }
-async function completeChallenge(){if(!challengeActive)return;stopChallengeTicking();const elapsed=Math.floor((Date.now()-challengeStartedAt)/1000);challengeActive=false;clearInterval(challengeTimer);document.body.classList.remove("challenge-mode");document.querySelector("#challenge-timer").hidden=true;document.querySelector("#challenge-cancel").hidden=true;try{const result=await window.kanoodleCloud.submitCompletedGrid(Object.keys(placements).length===12?Array.from({length:55},(_,i)=>{for(const [id,p] of Object.entries(placements))if(shape(id).some(([x,y])=>(p.r+y)*11+p.c+x===i))return id;return "."}).join(""):"");if(result.accepted){challengeDownload=true;status.textContent="Congratulations! A new grid in "+Math.floor(elapsed/60)+"m "+(elapsed%60)+"s. Your recording is downloading.";stopWebsiteRecording(true);}else{status.textContent=result.type==="already-completed"?"That grid is already in the history. Try a different arrangement.":"That is a flipped version of a grid in the history. Try a different arrangement.";stopWebsiteRecording(false);}}catch(e){status.textContent="Could not verify this grid: "+e.message;stopWebsiteRecording(false);}}
+async function completeChallenge(){if(!challengeActive)return;stopChallengeTicking();const elapsed=Math.floor((Date.now()-challengeStartedAt)/1000);challengeActive=false;clearInterval(challengeTimer);document.body.classList.remove("challenge-mode");document.querySelector("#challenge-timer").hidden=true;document.querySelector("#challenge-cancel").hidden=true;try{const result=await window.kanoodleCloud.submitCompletedGrid(Object.keys(placements).length===12?Array.from({length:55},(_,i)=>{for(const [id,p] of Object.entries(placements))if(shape(id).some(([x,y])=>(p.r+y)*11+p.c+x===i))return id;return "."}).join(""):"",elapsed);if(result.accepted){challengeDownload=true;status.textContent="Congratulations! A new grid in "+Math.floor(elapsed/60)+"m "+(elapsed%60)+"s. Your recording is downloading.";stopWebsiteRecording(true);}else{status.textContent=result.type==="already-completed"?"That grid is already in the history. Try a different arrangement.":"That is a flipped version of a grid in the history. Try a different arrangement.";stopWebsiteRecording(false);}}catch(e){status.textContent="Could not verify this grid: "+e.message;stopWebsiteRecording(false);}}
 function cancelChallenge(){if(!challengeActive)return;stopChallengeTicking();challengeActive=false;clearInterval(challengeTimer);document.body.classList.remove("challenge-mode");document.querySelector("#challenge-timer").hidden=true;document.querySelector("#challenge-cancel").hidden=true;stopWebsiteRecording(false);status.textContent="Challenge ended. No recording was saved."}
 document.querySelector("#solve-puzzle").addEventListener("click",solvePuzzle);
 document.querySelector("#generate-puzzle").addEventListener("click",generatePuzzle);
